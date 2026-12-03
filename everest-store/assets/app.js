@@ -28,6 +28,16 @@ let PAGES = null; try { PAGES = new Set(await fetch(BASE + "data/pages.json").th
 if (preview) document.body.insertAdjacentHTML("afterbegin", '<p style="background:#d9a441;color:#0b2a4a;padding:8px;text-align:center;font-weight:700">وضع المعاينة – هذه بيانات المسودة من لوحة التحكم وليست المنشورة</p>');
 
 const S = DATA.settings;
+/* ---------- 🚧 وضع الصيانة (من اللوحة): إيقاف الطلبات بس، أو قفل الموقع كله ---------- */
+const MT = (() => { const m = S.maint || {}, u = m.until ? new Date(m.until) : null; return ["orders", "full"].includes(m.mode) && !(u && !isNaN(u) && u <= new Date()) ? {mode: m.mode, msg: String(m.msg || "").slice(0, 200), until: u && !isNaN(u) ? u : null} : null })();
+const mtWhen = d => d ? d.toLocaleString("ar-EG", {weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit"}) : "";
+if (MT && MT.mode === "full" && !preview) {
+  document.documentElement.classList.remove("cust-gate");
+  document.title = "تحت التحديث – إفرست للدهانات";
+  document.body.innerHTML = `<div class="mt-page"><div class="mt-box"><img src="${BASE}assets/everest-logo-h.png" alt="إفرست للدهانات" width="180" height="104"><div class="mt-ic">🚧</div><h1>الموقع تحت التحديث</h1><p>${esc(MT.msg || "بنجهّز حاجات جديدة علشانك – راجعين قريب جداً.")}</p>${MT.until ? `<p class="mt-when">⏰ راجعين ${esc(mtWhen(MT.until))}</p>` : ""}${S.whatsapp ? `<a class="mt-wa" href="https://wa.me/${esc(S.whatsapp)}" target="_blank" rel="noopener">💬 محتاج حاجة دلوقتي؟ كلّمنا واتساب</a>` : ""}</div></div>`;
+  if (MT.until) setTimeout(() => location.reload(), Math.min(2147483000, Math.max(30000, MT.until - Date.now() + 5000)));
+  return;
+}
 /* ---------- أبلكيشن إفرست (PWA): أيقونة على الشاشة الرئيسية + ملء الشاشة ---------- */
 {
   const H = document.head, add = (tag, at) => { const e = document.createElement(tag); for (const k in at) e.setAttribute(k, at[k]); H.appendChild(e) };
@@ -327,7 +337,7 @@ function renderCart() {
   $("#total").textContent = fmt(T.tot); $("#cartCount").textContent = num(T.cnt); $("#totNote").style.display = T.unknown ? "block" : "none";
   const pb = $("#payBox"); if (pb) pb.innerHTML = payBoxHTML(T);
   const due = dueNow(T), btn = $("#checkout");
-  if (btn) btn.textContent = !T.L.length ? "إرسال الطلب" : due > 0 ? `تأكيد الطلب والدفع (${fmt(due)})` : "تأكيد الطلب";
+  if (btn) btn.textContent = MT ? "📲 ابعت طلبك على واتساب" : !T.L.length ? "إرسال الطلب" : due > 0 ? `تأكيد الطلب والدفع (${fmt(due)})` : "تأكيد الطلب";
   const hint = $("#checkoutHint"); if (hint) hint.textContent = !T.L.length ? "" : due > 0 ? `بعد التأكيد هتظهرلك بيانات ${METHOD_NAME[PAYSTATE.method] || "الدفع"} ورقم طلبك.` : PAYSTATE.method === "cod" && T.mode === "instant" ? "هتدفع كاش وقت الاستلام." : "هنتواصل معاك على واتساب نأكد السعر النهائي والتوصيل.";
 }
 const copyTxt = async (t, b) => { try { await navigator.clipboard.writeText(t); if (b) { const o = b.textContent; b.textContent = "✓ اتنسخ"; setTimeout(() => b.textContent = o, 1500) } } catch (e) { prompt("انسخ:", t) } };
@@ -418,6 +428,10 @@ if ($("#items")) {
     const lines = T.L.map(l => (l.sample ? `• عيّنة لون ${l.code} ${l.name} × ${l.n}` : `• ${l.p.ar} — ${l.size ? `عبوة ${unitLabel(l.p, l.size)} × ${l.n}` : `${l.n} ${l.p.u}`}`) + ` = ${l.sum == null ? "السعر عند التأكيد" : fmt(l.sum)} ${l.fixed ? "[سعر ثابت]" : "[بعد التأكيد]"}`);
     const color = $("#oColor").value.trim();
     const payTxt = [`طريقة الدفع: ${METHOD_NAME[method] || "-"}`, `نوع الطلب: ${MODE_TXT[T.mode]}`, due > 0 ? `المطلوب الآن: ${fmt(due)}` : (T.mode === "mixed" && method !== "cod" ? "الدفع: كله بعد التأكيد" : "")].filter(Boolean).join("\n");
+    if (MT) {
+      const m2 = `أهلاً، عايز أطلب من متجر إفرست 🛒\n\n${lines.join("\n")}\n\nالمجموع التقريبي: ${fmt(T.sub)}${color ? `\nكود اللون: ${color}` : ""}\n\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${addr || "-"}`;
+      window.open(wa(m2), "_blank"); const h = $("#checkoutHint"); if (h) h.textContent = "⏳ الطلب أونلاين متوقف مؤقتاً – كمّل طلبك على واتساب وهنرد عليك."; return;
+    }
     const msg = `طلب جديد من متجر إفرست 🛒\nرقم الطلب: ${no}\n\n${lines.join("\n")}\n\nالمجموع: ${fmt(T.sub)}${DISC() ? `\nخصم ${DISC().label}${DISC().code ? ` (${DISC().code})` : ""}: − ${fmt(T.d)}` : ""}\nالإجمالي التقريبي: ${fmt(T.tot)}${T.unknown ? " + منتجات سعرها عند التأكيد" : ""}${color ? `\nكود اللون: ${color}` : ""}\n${payTxt}\n\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${addr || "-"}`;
     track("begin_checkout", {currency: "EGP", value: T.tot, coupon: disc ? disc.code : undefined, payment_type: method});
     sending = true; $("#checkout").disabled = true; $("#checkout").textContent = "جاري إرسال الطلب…";
@@ -930,6 +944,8 @@ document.addEventListener("click", e => { const a = e.target.closest && e.target
 if (location.hash === "#track") setTimeout(openTrack, 300);
 { /* لينك في الفوتر */ const ul = [...document.querySelectorAll("footer h4")].find(h => h.textContent.trim() === "روابط"); if (ul && ul.nextElementSibling) ul.nextElementSibling.insertAdjacentHTML("afterbegin", '<li><a href="#track">📦 تتبع طلبك</a></li>') }
 
+/* شريط «الطلبات متوقفة مؤقتاً» */
+if (MT && MT.mode === "orders") { const hdr = $("#siteHeader") || document.querySelector("header.main"); if (hdr) hdr.insertAdjacentHTML("afterbegin", `<div class="promo promo-red mt-bar" role="status"><div class="wrap"><span class="pr-t">⏳ ${esc(MT.msg || "بنحدّث الأسعار – الطلب أونلاين متوقف مؤقتاً")}${MT.until ? " · راجعين " + esc(mtWhen(MT.until)) : ""}</span><a class="pr-go" href="${wa("أهلاً، عايز أطلب من إفرست")}" target="_blank" rel="noopener">اطلب على واتساب ←</a></div></div>`) }
 /* ---------- 📣 شريط العرض فوق الصفحة (من اللوحة) + عدّاد ---------- */
 {
   const P = S.promo || {}, until = P.until ? new Date(P.until) : null, key = "everest-promo-hide:" + String(P.text || "").length + ":" + (P.until || "");
