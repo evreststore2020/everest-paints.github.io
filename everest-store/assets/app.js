@@ -122,6 +122,19 @@ const METHODS = [
 ].filter(m => m[2]);
 const METHOD_NAME = Object.fromEntries(METHODS.map(m => [m[0], m[1]]));
 const TINT = "ألوان خاصة";
+/* ---------- تسعير الألوان الفوري ----------
+   DATA.tint = {on, b: {منتج: {A: [9 لتر, 3 لتر, 1 لتر]}}, c: {كود: [حرف القاعدة, تكلفة الصبغة لعبوة 9 لتر]}}
+   السعر = سعر القاعدة + تكلفة الصبغة × (حجم العبوة ÷ 9)، ومتقرّب لفوق لأقرب جنيه (ونفس الحسبة على السيرفر) */
+const TT = DATA.tint && typeof DATA.tint === "object" && !Array.isArray(DATA.tint) && DATA.tint.on !== false ? DATA.tint : null;
+const tintable = p => !!(TT && TT.b && TT.b[p.id] && canTint(p));
+const normCode = c => String(c || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s+/g, "").toUpperCase().slice(0, 12);
+function tintUnit(p, size, code) {
+  if (!TT || !code || !size || !String(size).endsWith(CSUF) || !tintable(p)) return null;
+  const w = PK(p).find(k => pkKey(k) === size.slice(0, -CSUF.length)), e = TT.c && TT.c[normCode(code)];
+  if (!w || !Array.isArray(e)) return null;
+  const nl = w.s >= 6 ? 9 : w.s >= 2 ? 3 : 1, b = ((TT.b[p.id] || {})[e[0]] || [])[nl === 9 ? 0 : nl === 3 ? 1 : 2];
+  return +b > 0 && +e[1] >= 0 ? Math.ceil(+b + +e[1] * nl / 9 - 1e-9) : null;
+}
 const tinted = (p, key) => { const k = key && findPk(p, key); return !!(k && (k.v === TINT || k.v === COLOR)) };
 const payTag = (p, key) => packPrice(p, key) == null ? "" : tinted(p, key) ? `<small class="paytag tint">🎨 يتلوّن حسب طلبك – نأكد السعر قبل الدفع</small>` : PAY.instant !== false ? `<small class="paytag fixed">✓ سعر ثابت – ادفع أونلاين فوراً</small>` : "";
 /* سعر عيّنة اللون: ثابت، أو «حسب اللون» (بيتأكد مع العميل) */
@@ -281,13 +294,22 @@ function addToCart(key, n, silent) {
   if (n > 0) { const [id, s] = key.split("|"); const p = byId(id); track("add_to_cart", {currency: "EGP", value: p ? (packPrice(p, s || null) || 0) * n : 0, items: [{item_id: id, item_name: p ? p.en : "colour sample " + s}]}); if (!silent) toast("تمت الإضافة للسلة ✓", ["عرض السلة ←", () => window.everestOpenCart && window.everestOpenCart()]) }
 }
 window.everestAdd = addToCart;
+function focusCode() { setTimeout(() => { const i = [...document.querySelectorAll("[data-cck]")].find(x => !x.value); if (i) { i.focus(); i.scrollIntoView({block: "center"}) } }, 350) }
+function setCode(k, code) {
+  const [id, s] = k.split("|"), c = normCode(code), nk = id + "|" + s + (c ? "|" + c : "");
+  if (nk === k || !cart[k]) return; cart[nk] = (cart[nk] || 0) + cart[k]; delete cart[k]; save(); renderCart();
+  const L = cartLines().find(l => l.k === nk); if (L && L.tu != null) toast(`لون ${c}: ${fmt(L.tu)} للعبوة ✓`);
+}
+document.addEventListener("change", e => { const i = e.target.closest && e.target.closest("[data-cck]"); if (i) setCode(i.dataset.cck, i.value) });
+document.addEventListener("keydown", e => { const i = e.target.closest && e.target.closest("[data-cck]"); if (i && e.key === "Enter") { e.preventDefault(); setCode(i.dataset.cck, i.value) } });
 function cartLines() {
   return Object.keys(cart).map(k => {
     const [id, s] = k.split("|");
     if (id === "sample") { const c = colByCode(s), byC = S.sampleByColour === true; const sum = byC || S.samplePrice == null ? null : S.samplePrice * cart[k]; return {k, sample: true, byC, code: s, name: c ? c.n : "", hex: c ? c.h : "#ddd", n: cart[k], sum, fixed: PAY.instant !== false && sum != null} }
-    const p = byId(id); if (!p) return null; const size = s && findPk(p, s) ? s : null; if (s && !size) return null; const unit = packPrice(p, size);
-    /* "ثابت" = ليه سعر ومش بيتلوّن، والدفع الفوري مفتوح */
-    return {k, p, size, n: cart[k], sum: unit == null ? null : unit * cart[k], fixed: PAY.instant !== false && unit != null && !tinted(p, size)};
+    const p = byId(id); if (!p) return null; const size = s && findPk(p, s) ? s : null; if (s && !size) return null;
+    const cc = size && String(size).endsWith(CSUF) ? normCode(k.split("|")[2]) : "", tu = cc ? tintUnit(p, size, cc) : null, unit = tu != null ? tu : packPrice(p, size);
+    /* "ثابت" = ليه سعر ومش بيتلوّن (أو لون متسعّر)، والدفع الفوري مفتوح */
+    return {k, p, size, cc, tu, n: cart[k], sum: unit == null ? null : unit * cart[k], fixed: PAY.instant !== false && unit != null && (!tinted(p, size) || tu != null)};
   }).filter(Boolean);
 }
 function totals() {
@@ -337,11 +359,13 @@ function renderCart() {
     const th = l.sample ? `<i class="th" style="background:${l.hex}"></i>` : SRC(l.p) ? `<img class="th" src="${esc(SRC(l.p))}" alt="">` : `<i class="th" style="background:${l.p.col}"></i>`;
     const title = l.sample ? `عيّنة لون ${esc(l.code)} ${esc(l.name)}` : esc(l.p.ar);
     const sub = l.sample ? "عيّنة لون" : l.size ? `عبوة ${unitLabel(l.p, l.size)}` : `بال${uBy(l.p.u)}`;
-    const tag = l.sample && l.byC ? `<span class="ltag tint">🎨 السعر حسب اللون – بنأكده معاك</span>` : l.fixed ? `<span class="ltag fixed">سعر ثابت</span>` : `<span class="ltag tint">${l.p && tinted(l.p, l.size) ? "🎨 يتلوّن – السعر بعد التأكيد" : l.sum == null ? "السعر بعد التأكيد" : "الدفع بعد التأكيد"}</span>`;
+    const isC = l.p && l.size && String(l.size).endsWith(CSUF), col = isC && l.cc ? colByCode(l.cc) : null;
+    const cin = isC ? `<div class="ccode"><i style="background:${col ? esc(col.h) : "repeating-linear-gradient(45deg,#eee 0 4px,#fff 4px 8px)"}"></i><input data-cck="${esc(l.k)}" value="${esc(l.cc || "")}" placeholder="اكتب كود اللون (مثلاً 1140)" maxlength="12" autocomplete="off" aria-label="كود اللون"><small>${!l.cc ? (tintable(l.p) ? "اكتب الكود وهيظهر السعر النهائي فوراً" : "") : l.tu != null ? `✓ ${col ? esc(col.n) + " – " : ""}سعر نهائي` : tintable(l.p) ? "اللون ده لسه مش متسعّر أونلاين – هنأكد السعر معاك" : (col ? esc(col.n) : "")}</small></div>` : "";
+    const tag = l.tu != null ? `<span class="ltag fixed">🎨 لون ${esc(l.cc)} – سعر ثابت</span>` : l.sample && l.byC ? `<span class="ltag tint">🎨 السعر حسب اللون – بنأكده معاك</span>` : l.fixed ? `<span class="ltag fixed">سعر ثابت</span>` : `<span class="ltag tint">${l.p && tinted(l.p, l.size) ? "🎨 يتلوّن – السعر بعد التأكيد" : l.sum == null ? "السعر بعد التأكيد" : "الدفع بعد التأكيد"}</span>`;
     return `<div class="ci">${th}<div class="t"><b>${title}</b><small>${sub} · ${l.sum == null ? (l.sample ? (l.byC ? sampleTxt() : "مجاناً") : "السعر عند التأكيد") : fmt(l.sum)}</small>${tag}</div>
-      <div class="qty"><button data-k="${esc(l.k)}" data-d="1" aria-label="زيادة">+</button><span>${num(l.n)}</span><button data-k="${esc(l.k)}" data-d="-1" aria-label="نقص">−</button></div></div>`;
+      <div class="qty"><button data-k="${esc(l.k)}" data-d="1" aria-label="زيادة">+</button><span>${num(l.n)}</span><button data-k="${esc(l.k)}" data-d="-1" aria-label="نقص">−</button></div>${cin}</div>`;
   }).join("") : `<p style="color:var(--muted);text-align:center;padding:40px 0">السلة فارغة</p>`;
-  { const oc = $("#oColor"), need = T.L.some(l => l.p && l.size && String(l.size).endsWith(CSUF)); if (oc) { oc.classList.toggle("need", need); oc.placeholder = need ? "🎨 اكتب كود اللون (مثلاً 1024 أو اسمه) – مهم" : oc.dataset.ph || oc.placeholder; if (!oc.dataset.ph && !need) oc.dataset.ph = oc.placeholder } }
+  { const oc = $("#oColor"), need = T.L.some(l => l.p && l.size && String(l.size).endsWith(CSUF) && !l.cc); if (oc) { oc.classList.toggle("need", need); oc.placeholder = need ? "🎨 اكتب كود اللون (مثلاً 1024 أو اسمه) – مهم" : oc.dataset.ph || oc.placeholder; if (!oc.dataset.ph && !need) oc.dataset.ph = oc.placeholder } }
   $("#subtotal").textContent = fmt(T.sub);
   { const D0 = DISC(), low = D0 && D0.min && T.sub < D0.min, DD = low ? REFD : D0; $("#discRow").hidden = !DD && !low; if (DD) { $("#discLabel").textContent = `${DD.label} (${num(DD.percent)}٪)`; $("#discVal").textContent = "− " + fmt(T.d) } else if (low) { $("#discLabel").textContent = `${D0.label}: بيتطبق على الطلبات فوق ${fmt(D0.min)}`; $("#discVal").textContent = "" } }
   refCheck();
@@ -440,7 +464,7 @@ if ($("#items")) {
     if (!name || !phone) return toast("من فضلك اكتب الاسم ورقم الهاتف");
     const no = orderNo(), method = PAYSTATE.method, due = dueNow(T);
     /* السعر بيتحفظ مع الطلب وقت عمله – لو الأسعار اتغيرت بعدين الطلب بيفضل بسعره */
-    const lines = T.L.map(l => (l.sample ? `• عيّنة لون ${l.code} ${l.name} × ${l.n}` : `• ${l.p.ar} — ${l.size ? `عبوة ${unitLabel(l.p, l.size)} × ${l.n}` : `${l.n} ${l.p.u}`}`) + ` = ${l.sum == null ? "السعر عند التأكيد" : fmt(l.sum)} ${l.fixed ? "[سعر ثابت]" : "[بعد التأكيد]"}`);
+    const lines = T.L.map(l => (l.sample ? `• عيّنة لون ${l.code} ${l.name} × ${l.n}` : `• ${l.p.ar} — ${l.size ? `عبوة ${unitLabel(l.p, l.size)}${l.cc ? " كود " + l.cc : ""} × ${l.n}` : `${l.n} ${l.p.u}`}`) + ` = ${l.sum == null ? "السعر عند التأكيد" : fmt(l.sum)} ${l.fixed ? "[سعر ثابت]" : "[بعد التأكيد]"}`);
     const color = $("#oColor").value.trim();
     const payTxt = [`طريقة الدفع: ${METHOD_NAME[method] || "-"}`, `نوع الطلب: ${MODE_TXT[T.mode]}`, due > 0 ? `المطلوب الآن: ${fmt(due)}` : (T.mode === "mixed" && method !== "cod" ? "الدفع: كله بعد التأكيد" : "")].filter(Boolean).join("\n");
     if (MT) {
@@ -452,7 +476,7 @@ if ($("#items")) {
     sending = true; $("#checkout").disabled = true; $("#checkout").textContent = "جاري إرسال الطلب…";
     const saved = await logEvent("order", {name, phone, area: addr, total: T.tot,
       details: `رقم الطلب: ${no}\n${lines.join("\n")}` + (window.everestRef && everestRef() ? `\nرقم الداعم: ${everestRef()}` : "") + (DISC() ? `\n${DISC().code ? "كود خصم: " + DISC().code : DISC().label} (${DISC().percent}٪)` : "") + (color ? `\nكود اللون: ${color}` : "") + `\n${payTxt}`,
-      pay: {ref: (window.everestRef && everestRef()) || null, items: T.L.map(l => { const i = l.k.indexOf("|"); return {id: l.k.slice(0, i), k: l.sample ? l.code : l.size || "", n: l.n} }), code: disc ? disc.code : null, no, mode: T.mode, method, split: T.mode === "mixed" ? PAYSTATE.split : null, due_now: due, fixed: T.fixedNet, pending_items: T.pendN, status: "لم يدفع", paid: 0, final: T.unknown || T.mode !== "instant" ? null : T.tot}});
+      pay: {ref: (window.everestRef && everestRef()) || null, items: T.L.map(l => { const i = l.k.indexOf("|"); return Object.assign({id: l.k.slice(0, i), k: l.sample ? l.code : l.size || "", n: l.n}, l.cc ? {c: l.cc} : {}) }), code: disc ? disc.code : null, no, mode: T.mode, method, split: T.mode === "mixed" ? PAYSTATE.split : null, due_now: due, fixed: T.fixedNet, pending_items: T.pendN, status: "لم يدفع", paid: 0, final: T.unknown || T.mode !== "instant" ? null : T.tot}});
     sending = false; $("#checkout").disabled = false;
     /* لو الطلب ما اتسجلش: مانقولش "تم الاستلام" ومانطلبش فلوس، والسلة بتفضل زي ما هي */
     if (!saved) { renderCart(); toast("الطلب ما اتسجلش – ابعته لينا على واتساب"); const h = $("#checkoutHint"); if (h) h.innerHTML = `⚠ الطلب ما اتسجلش. <a class="os-link" href="${wa(msg)}" target="_blank" rel="noopener">ابعته على واتساب</a> واستنى ردنا قبل أي تحويل.`; return }
@@ -486,6 +510,7 @@ const keyOf = p => sel[p.id] == null ? "" : sel[p.id] + (colorOn[p.id] && canTin
 const sel = {}; P.forEach(p => { const L = PK(p), W = L.filter(isWhite); const d = (W.length ? W : L).slice().sort((a, b) => b.s - a.s)[0]; sel[p.id] = d ? pkKey(d) : null });
 function cardPrice(p) {
   if (PLOCK()) return `<div class="price"><button type="button" class="plock" data-plock>${plockTxt()}</button></div>`;
+  if (colorOn[p.id] && tintable(p)) return `<div class="price"><span class="ask">السعر حسب اللون</span> <small>/ ${unitLabel(p, keyOf(p))}</small><small class="paytag fixed">🎨 اكتب كود اللون في السلة وشوف السعر النهائي فوراً</small></div>`;
   if (colorOn[p.id] && canTint(p)) return `<div class="price"><span class="ask">السعر بعد التأكيد</span> <small>/ ${unitLabel(p, keyOf(p))}</small><small class="paytag tint">🎨 بيتلوّن في الماكينة – نأكد السعر معاك قبل الدفع</small></div>`;
   const pr = packPrice(p, sel[p.id]);
   if (pr == null) return `<div class="price"><span class="ask">السعر عند الطلب</span></div>`;
@@ -506,7 +531,7 @@ function pickColor(p, on) {
 function pickPack(p, key) { sel[p.id] = key; const k = findPk(p, key); if (!(k && isWhite(k))) colorOn[p.id] = false }
 function addSel(p) {
   const key = keyOf(p);
-  if (key.endsWith(CSUF)) { addToCart(p.id + "|" + key, 1, true); toast("تمت الإضافة ✓ – اكتب كود اللون في السلة") }
+  if (key.endsWith(CSUF)) { addToCart(p.id + "|" + key, 1, true); if (window.everestOpenCart) { everestOpenCart(); focusCode() } else toast("تمت الإضافة ✓ – اكتب كود اللون في السلة") }
   else addToCart(p.id + "|" + key, 1);
 }
 const cardHTML = p => `
@@ -1049,7 +1074,7 @@ if (PD && $("#pdBuy")) {
   track("view_item", {currency: "EGP", value: packPrice(PD, keyOf(PD)) || 0, items: [{item_id: PD.id, item_name: PD.en}]});
   const draw = () => { $("#pdSizes").innerHTML = sizesHTML(PD) + colorHTML(PD); $("#pdPrice").outerHTML = cardPrice(PD).replace('class="price"', 'class="price" id="pdPrice"') + (S.priceNote ? `<small class="muted" style="display:block">${esc(S.priceNote)}</small>` : "") };
   $("#pdSizes").addEventListener("click", e => { const b = e.target.closest("[data-pack]"), c = e.target.closest("[data-color]"); if (b) pickPack(PD, b.dataset.pack); else if (c) pickColor(PD, c.dataset.color === "1"); else return; draw() });
-  $("#pdAdd").onclick = () => { addToCart(PD.id + "|" + keyOf(PD), 1, true); window.everestOpenCart && everestOpenCart() };
+  $("#pdAdd").onclick = () => { addToCart(PD.id + "|" + keyOf(PD), 1, true); window.everestOpenCart && everestOpenCart(); focusCode() };
   $("#pdAsk").href = wa(`مرحباً، أستفسر عن ${PD.ar} (${PD.en})`);
   draw();
 }

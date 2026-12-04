@@ -984,3 +984,14 @@ html.price-lock .paytag{display:none}
   body #colours b,body #colours small,body #viz button,body .card .line,body .card .tintsw button,body .card small,body .card .paytag,body .card .tag,
   body #drawer .ltag,body #drawer small,body .cart-count,body .vsrc,body .pb-sub,body #catalogs i,body #pros small{font-size:12px}
 }
+
+/* ===== تسعير الألوان: كود اللون في سطر السلة ===== */
+.ci:has(.ccode){flex-wrap:wrap}
+.ccode{display:grid;grid-template-columns:28px 1fr;gap:4px 8px;align-items:center;margin-top:8px;flex:0 0 100%}
+.ccode>i{width:28px;height:28px;border-radius:6px;border:1px solid rgba(0,0,0,.12)}
+.ccode input{font:inherit;font-size:14px;padding:7px 10px;border:1.5px solid #feb206;border-radius:8px;min-width:0;width:100%;background:#fffdf5}
+.ccode input:focus{outline:2px solid var(--jotun-blue);outline-offset:1px}
+.ccode small{grid-column:2;font-size:12px;color:var(--muted)}
+
+/* السلة على الموبايل: سكرول واحد */
+@media (max-width:700px){#drawer{overflow-y:auto;overscroll-behavior:contain}#drawer>.items,#drawer>.ft{flex:none;overflow:visible}}
