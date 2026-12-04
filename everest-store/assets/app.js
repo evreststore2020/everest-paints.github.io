@@ -163,7 +163,9 @@ function track(ev, params = {}) {
 }
 
 /* ---------- عام ---------- */
-let tt; function toast(t) { const el = $("#toast"); if (!el) return; el.textContent = t; el.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 2200) }
+let tt; function toast(t, act) { const el = $("#toast"); if (!el) return; el.textContent = t;
+  if (act) { const b = document.createElement("button"); b.type = "button"; b.className = "toast-act"; b.textContent = act[0]; b.onclick = () => { el.classList.remove("on"); act[1]() }; el.appendChild(b) }
+  el.classList.toggle("has-act", !!act); el.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), act ? 4500 : 2200) }
 const logo = $("#jotunLogo");
 if (logo) { logo.onerror = function () { if (this.src !== JOTUN_LOGO) this.src = JOTUN_LOGO; else this.replaceWith(Object.assign(document.createElement("span"), {className: "jotun-word", textContent: "JOTUN"})) }; if (logo.complete && !logo.naturalWidth) logo.onerror(); }
 /* زرار القايمة في الموبايل: مكتوب عليه «القايمة» + نبضة خفيفة لحد ما العميل يفتحها أول مرة + بيتحول لـ ✕ وهي مفتوحة */
@@ -276,7 +278,7 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "oPho
 function addToCart(key, n, silent) {
   if (n > 0 && PLOCK()) { toast("سجّل الأول علشان تشوف الأسعار وتطلب 🙂"); window.everestLogin && window.everestLogin(); return }
   cart[key] = (cart[key] || 0) + n; if (cart[key] <= 0) delete cart[key]; save(); renderCart();
-  if (n > 0) { const [id, s] = key.split("|"); const p = byId(id); track("add_to_cart", {currency: "EGP", value: p ? (packPrice(p, s || null) || 0) * n : 0, items: [{item_id: id, item_name: p ? p.en : "colour sample " + s}]}); if (!silent) toast("تمت الإضافة للسلة ✓") }
+  if (n > 0) { const [id, s] = key.split("|"); const p = byId(id); track("add_to_cart", {currency: "EGP", value: p ? (packPrice(p, s || null) || 0) * n : 0, items: [{item_id: id, item_name: p ? p.en : "colour sample " + s}]}); if (!silent) toast("تمت الإضافة للسلة ✓", ["عرض السلة ←", () => window.everestOpenCart && window.everestOpenCart()]) }
 }
 window.everestAdd = addToCart;
 function cartLines() {
@@ -343,7 +345,7 @@ function renderCart() {
   $("#subtotal").textContent = fmt(T.sub);
   { const D0 = DISC(), low = D0 && D0.min && T.sub < D0.min, DD = low ? REFD : D0; $("#discRow").hidden = !DD && !low; if (DD) { $("#discLabel").textContent = `${DD.label} (${num(DD.percent)}٪)`; $("#discVal").textContent = "− " + fmt(T.d) } else if (low) { $("#discLabel").textContent = `${D0.label}: بيتطبق على الطلبات فوق ${fmt(D0.min)}`; $("#discVal").textContent = "" } }
   refCheck();
-  $("#total").textContent = fmt(T.tot); $("#cartCount").textContent = num(T.cnt); $("#totNote").style.display = T.unknown ? "block" : "none";
+  $("#total").textContent = fmt(T.tot); $("#cartCount").textContent = num(T.cnt); { const fc = $("#fcart"); if (fc) { fc.hidden = !T.cnt; fc.querySelector("b").textContent = num(T.cnt) } } $("#totNote").style.display = T.unknown ? "block" : "none";
   const pb = $("#payBox"); if (pb) pb.innerHTML = payBoxHTML(T);
   const due = dueNow(T), btn = $("#checkout");
   if (btn) btn.textContent = MT ? "📲 ابعت طلبك على واتساب" : !T.L.length ? "إرسال الطلب" : due > 0 ? `تأكيد الطلب والدفع (${fmt(due)})` : "تأكيد الطلب";
@@ -403,6 +405,8 @@ if ($("#items")) {
   const openC = () => { if (PLOCK()) { toast("سجّل الأول علشان تشوف الأسعار وتطلب 🙂"); return window.everestLogin && window.everestLogin() } $("#drawer").classList.add("on"); $("#overlay").classList.add("on") };
   const closeC = () => { $("#drawer").classList.remove("on"); $("#overlay").classList.remove("on"); const s = $("#oSuccess"); if (s) s.remove() };
   window.everestOpenCart = openC;
+  /* سلة عايمة على الموبايل: بتظهر أول ما يبقى فيه منتجات */
+  if (!$("#fcart")) { document.body.insertAdjacentHTML("beforeend", `<button type="button" class="fcart" id="fcart" hidden aria-label="افتح السلة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6h15l-1.5 9h-12L6 6Zm0 0L5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><b>0</b></button>`); $("#fcart").onclick = openC; try { const T0 = totals(); $("#fcart").hidden = !T0.cnt; $("#fcart b").textContent = num(T0.cnt) } catch (e) {} }
   $("#openCart").onclick = openC; $("#closeCart").onclick = closeC; $("#overlay").onclick = closeC;
   if (location.hash === "#cart") openC();
   $("#codeIn").placeholder = "كود خصم";

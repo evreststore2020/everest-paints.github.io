@@ -941,3 +941,38 @@ footer.site{padding-bottom:96px}
 .plock{font:inherit;font-weight:700;font-size:14px;cursor:pointer;background:#fff6d6;color:#003087;border:1px dashed #f2b01e;border-radius:10px;padding:8px 12px;line-height:1.4;text-align:center;width:100%}
 .plock:hover{background:#feb206}
 html.price-lock .paytag{display:none}
+
+/* ===== أولوية عالية: موبايل ===== */
+.toast-act{margin-inline-start:12px;background:#feb206;color:#0b2a4a;border:0;border-radius:6px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer}
+.toast.has-act{display:flex;align-items:center;gap:6px;padding:10px 14px;white-space:nowrap;width:max-content;max-width:calc(100vw - 24px)}
+.toast-act{white-space:nowrap}
+.fcart{display:none}
+@media (max-width:700px){
+  /* الباقات متكررة: البلوك التحريري بيستخبى وقسم الباقات نفسه بيفضل */
+  .pkg-teaser{display:none}
+  /* الهيدر: شريط واحد (اللوجو + الأيقونات + القايمة) */
+  header.main{display:flex;flex-wrap:wrap;align-items:stretch}
+  header.main>.promo{flex:0 0 100%;order:-1}
+  header.main .util,header.main.solid .util,body.inner header.main .util{flex:1 1 auto;min-width:0;border-bottom:0;background:var(--jotun-blue);color:#fff}
+  header.main .navrow{flex:0 0 auto;border-bottom:0}
+  header.main .util .wrap{height:58px;padding-inline-end:6px}
+  header.main .navrow .wrap{height:58px;gap:0;padding-inline-start:6px}
+  header.main .club-ticker,.dealer-badge,header.main .util-links{display:none}
+  .brand>span:not(.brand-mark){display:none}
+  .nav-icons a[href="#contact"],#searchLink{display:none}
+  .brand-mark.logo-new,.brand-mark.logo-new img{height:40px}
+  .nav-icons{gap:2px;margin:0}
+  .nav-icons a,.nav-icons button{min-width:42px;min-height:42px;justify-content:center}
+  .menu-btn{height:40px;padding:0 10px}
+  .promo .wrap{padding-top:5px;padding-bottom:5px;gap:4px 8px}
+  /* زراير أكبر (44px تقريباً) */
+  .sizes button,#grid .card .sizes button{min-height:40px;padding:6px 12px;font-size:13px}
+  .qty button{width:42px;height:42px}
+  .qty span{min-width:32px}
+  .acct-btn,.cart-btn{min-height:42px}
+  /* السلة العايمة */
+  .fcart{display:flex;position:fixed;bottom:22px;left:16px;z-index:60;align-items:center;gap:6px;height:52px;padding:0 16px;border:0;border-radius:26px;background:var(--jotun-blue);color:#fff;font:inherit;font-weight:700;box-shadow:0 8px 22px rgba(0,48,135,.35);cursor:pointer}
+  .fcart[hidden]{display:none}
+  .fcart b{background:#feb206;color:#0b2a4a;border-radius:12px;min-width:24px;height:24px;display:grid;place-items:center;font-size:13px;padding:0 6px}
+  .toast{bottom:92px;max-width:calc(100% - 24px)}
+}
