@@ -116,8 +116,9 @@ const okUrl = u => /^https?:\/\/[^\s"'<>]+$/.test(String(u || ""));
 const METHODS = [
   ["instapay", "إنستاباي", PAY.instapay !== false && (okUrl(PAY.instapayUrl) || PAY.instapayId)],
   /* المفتاح فاضل "vf" عشان الطلبات القديمة، بس الطريقة بقت: أي محفظة تحوّل على رقم المحفظة (المحافظ في مصر بتحوّل لبعض) */
-  ["vf", "محفظة إلكترونية", PAY.vf !== false && (PAY.vfNumber || okUrl(PAY.vfUrl))]
-  /* الدفع عند الاستلام اتلغى – الدفع إنستاباي أو فودافون كاش بس */
+  ["vf", "محفظة إلكترونية", PAY.vf !== false && (PAY.vfNumber || okUrl(PAY.vfUrl))],
+  /* الدفع عند الاستلام: بيشتغل من مفتاح في اللوحة (الإعدادات ← الدفع) */
+  ["cod", "كاش عند الاستلام", PAY.cod === true]
 ].filter(m => m[2]);
 const METHOD_NAME = Object.fromEntries(METHODS.map(m => [m[0], m[1]]));
 const TINT = "ألوان خاصة";
