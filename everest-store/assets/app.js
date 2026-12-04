@@ -130,10 +130,12 @@ const tintable = p => !!(TT && TT.b && TT.b[p.id] && canTint(p));
 const normCode = c => String(c || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s+/g, "").toUpperCase().slice(0, 12);
 function tintUnit(p, size, code) {
   if (!TT || !code || !size || !String(size).endsWith(CSUF) || !tintable(p)) return null;
-  const w = PK(p).find(k => pkKey(k) === size.slice(0, -CSUF.length)), e = TT.c && TT.c[normCode(code)];
+  /* الإنامل: تركيبة مختلفة لبعض الألوان، والعبوة الكبيرة صبغتها محسوبة على 10 لتر (زي JCM) */
+  const cd = normCode(code), isE = Array.isArray(TT.eg) && TT.eg.includes(p.id), en = isE && TT.e && TT.e[cd];
+  const w = PK(p).find(k => pkKey(k) === size.slice(0, -CSUF.length)), e = Array.isArray(en) ? en : TT.c && TT.c[cd];
   if (!w || !Array.isArray(e)) return null;
   const nl = w.s >= 6 ? 9 : w.s >= 2 ? 3 : 1, b = ((TT.b[p.id] || {})[e[0]] || [])[nl === 9 ? 0 : nl === 3 ? 1 : 2];
-  return +b > 0 && +e[1] >= 0 ? Math.ceil(+b + +e[1] * nl / 9 - 1e-9) : null;
+  return +b > 0 && +e[1] >= 0 ? Math.ceil(+b + +e[1] * (isE && nl === 9 ? 10 : nl) / 9 - 1e-9) : null;
 }
 const tinted = (p, key) => { const k = key && findPk(p, key); return !!(k && (k.v === TINT || k.v === COLOR)) };
 const payTag = (p, key) => packPrice(p, key) == null ? "" : tinted(p, key) ? `<small class="paytag tint">🎨 يتلوّن حسب طلبك – نأكد السعر قبل الدفع</small>` : PAY.instant !== false ? `<small class="paytag fixed">✓ سعر ثابت – ادفع أونلاين فوراً</small>` : "";
