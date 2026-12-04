@@ -138,7 +138,9 @@ function tintUnit(p, size, code) {
   const w = PK(p).find(k => pkKey(k) === size.slice(0, -CSUF.length)), e = gk ? (xv === 0 ? TT.c && TT.c[cd] : xv) : Array.isArray(en) ? en : TT.c && TT.c[cd];
   if (!w || !Array.isArray(e)) return null;
   const nl = w.s >= 6 ? 9 : w.s >= 2 ? 3 : 1, b = ((TT.b[p.id] || {})[e[0]] || [])[nl === 9 ? 0 : nl === 3 ? 1 : 2];
-  return +b > 0 && +e[1] >= 0 ? Math.ceil(+b + +e[1] * (ten && nl === 9 ? 10 : nl) / 9 - 1e-9) : null;
+  /* rl: منتجات JCM بيحسب صبغتها على اللترات الحقيقية للعبوة (زي رومانو 4 و10 لتر) */
+  const f = Array.isArray(TT.rl) && TT.rl.includes(p.id) ? +w.s : ten && nl === 9 ? 10 : nl;
+  return +b > 0 && +e[1] >= 0 ? Math.ceil(+b + +e[1] * f / 9 - 1e-9) : null;
 }
 /* «ألوان خاصة» اللي ليها سعر في الليستة (الخارجي): سعر ثابت لأي لون، بيتدفع فوراً (من مفتاح في اللوحة) */
 const fxPk = (p, key) => { if (!TT || TT.fx !== true || !p || !key || String(key).endsWith(CSUF)) return false; const k = findPk(p, key); return !!(k && k.v === TINT && k.p != null) };
