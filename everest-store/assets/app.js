@@ -137,7 +137,9 @@ function tintUnit(p, size, code) {
   const nl = w.s >= 6 ? 9 : w.s >= 2 ? 3 : 1, b = ((TT.b[p.id] || {})[e[0]] || [])[nl === 9 ? 0 : nl === 3 ? 1 : 2];
   return +b > 0 && +e[1] >= 0 ? Math.ceil(+b + +e[1] * (isE && nl === 9 ? 10 : nl) / 9 - 1e-9) : null;
 }
-const tinted = (p, key) => { const k = key && findPk(p, key); return !!(k && (k.v === TINT || k.v === COLOR)) };
+/* «ألوان خاصة» اللي ليها سعر في الليستة (الخارجي): سعر ثابت لأي لون، بيتدفع فوراً (من مفتاح في اللوحة) */
+const fxPk = (p, key) => { if (!TT || TT.fx !== true || !p || !key || String(key).endsWith(CSUF)) return false; const k = findPk(p, key); return !!(k && k.v === TINT && k.p != null) };
+const tinted = (p, key) => { const k = key && findPk(p, key); return !!(k && (k.v === TINT || k.v === COLOR)) && !fxPk(p, key) };
 const payTag = (p, key) => packPrice(p, key) == null ? "" : tinted(p, key) ? `<small class="paytag tint">🎨 يتلوّن حسب طلبك – نأكد السعر قبل الدفع</small>` : PAY.instant !== false ? `<small class="paytag fixed">✓ سعر ثابت – ادفع أونلاين فوراً</small>` : "";
 /* سعر عيّنة اللون: ثابت، أو «حسب اللون» (بيتأكد مع العميل) */
 const sampleTxt = () => !PLOCK() && S.samplePrice != null && +S.samplePrice > 0 ? `حسب اللون (يبدأ من ${fmt(S.samplePrice)})` : "حسب اللون";
@@ -309,7 +311,7 @@ function cartLines() {
     const [id, s] = k.split("|");
     if (id === "sample") { const c = colByCode(s), byC = S.sampleByColour === true; const sum = byC || S.samplePrice == null ? null : S.samplePrice * cart[k]; return {k, sample: true, byC, code: s, name: c ? c.n : "", hex: c ? c.h : "#ddd", n: cart[k], sum, fixed: PAY.instant !== false && sum != null} }
     const p = byId(id); if (!p) return null; const size = s && findPk(p, s) ? s : null; if (s && !size) return null;
-    const cc = size && String(size).endsWith(CSUF) ? normCode(k.split("|")[2]) : "", tu = cc ? tintUnit(p, size, cc) : null, unit = tu != null ? tu : packPrice(p, size);
+    const cc = size && (String(size).endsWith(CSUF) || fxPk(p, size)) ? normCode(k.split("|")[2]) : "", tu = cc ? tintUnit(p, size, cc) : null, unit = tu != null ? tu : packPrice(p, size);
     /* "ثابت" = ليه سعر ومش بيتلوّن (أو لون متسعّر)، والدفع الفوري مفتوح */
     return {k, p, size, cc, tu, n: cart[k], sum: unit == null ? null : unit * cart[k], fixed: PAY.instant !== false && unit != null && (!tinted(p, size) || tu != null)};
   }).filter(Boolean);
@@ -361,13 +363,13 @@ function renderCart() {
     const th = l.sample ? `<i class="th" style="background:${l.hex}"></i>` : SRC(l.p) ? `<img class="th" src="${esc(SRC(l.p))}" alt="">` : `<i class="th" style="background:${l.p.col}"></i>`;
     const title = l.sample ? `عيّنة لون ${esc(l.code)} ${esc(l.name)}` : esc(l.p.ar);
     const sub = l.sample ? "عيّنة لون" : l.size ? `عبوة ${unitLabel(l.p, l.size)}` : `بال${uBy(l.p.u)}`;
-    const isC = l.p && l.size && String(l.size).endsWith(CSUF), col = isC && l.cc ? colByCode(l.cc) : null;
-    const cin = isC ? `<div class="ccode"><i style="background:${col ? esc(col.h) : "repeating-linear-gradient(45deg,#eee 0 4px,#fff 4px 8px)"}"></i><input data-cck="${esc(l.k)}" value="${esc(l.cc || "")}" placeholder="اكتب كود اللون (مثلاً 1140)" maxlength="12" autocomplete="off" aria-label="كود اللون"><small>${!l.cc ? (tintable(l.p) ? "اكتب الكود وهيظهر السعر النهائي فوراً" : "") : l.tu != null ? `✓ ${col ? esc(col.n) + " – " : ""}سعر نهائي` : tintable(l.p) ? "اللون ده لسه مش متسعّر أونلاين – هنأكد السعر معاك" : (col ? esc(col.n) : "")}</small></div>` : "";
-    const tag = l.tu != null ? `<span class="ltag fixed">🎨 لون ${esc(l.cc)} – سعر ثابت</span>` : l.sample && l.byC ? `<span class="ltag tint">🎨 السعر حسب اللون – بنأكده معاك</span>` : l.fixed ? `<span class="ltag fixed">سعر ثابت</span>` : `<span class="ltag tint">${l.p && tinted(l.p, l.size) ? "🎨 يتلوّن – السعر بعد التأكيد" : l.sum == null ? "السعر بعد التأكيد" : "الدفع بعد التأكيد"}</span>`;
+    const isF = !!(l.p && l.size && fxPk(l.p, l.size)), isC = l.p && l.size && (String(l.size).endsWith(CSUF) || isF), col = isC && l.cc ? colByCode(l.cc) : null;
+    const cin = isC ? `<div class="ccode"><i style="background:${col ? esc(col.h) : "repeating-linear-gradient(45deg,#eee 0 4px,#fff 4px 8px)"}"></i><input data-cck="${esc(l.k)}" value="${esc(l.cc || "")}" placeholder="اكتب كود اللون (مثلاً 1140)" maxlength="12" autocomplete="off" aria-label="كود اللون"><small>${!l.cc ? (tintable(l.p) ? "اكتب الكود وهيظهر السعر النهائي فوراً" : isF ? "السعر ثابت لأي لون – اكتب الكود بس" : "") : isF ? `✓ ${col ? esc(col.n) + " – " : ""}سعر ثابت` : l.tu != null ? `✓ ${col ? esc(col.n) + " – " : ""}سعر نهائي` : tintable(l.p) ? "اللون ده لسه مش متسعّر أونلاين – هنأكد السعر معاك" : (col ? esc(col.n) : "")}</small></div>` : "";
+    const tag = l.tu != null || (isF && l.cc && l.fixed) ?`<span class="ltag fixed">🎨 لون ${esc(l.cc)} – سعر ثابت</span>` : l.sample && l.byC ? `<span class="ltag tint">🎨 السعر حسب اللون – بنأكده معاك</span>` : l.fixed ? `<span class="ltag fixed">سعر ثابت</span>` : `<span class="ltag tint">${l.p && tinted(l.p, l.size) ? "🎨 يتلوّن – السعر بعد التأكيد" : l.sum == null ? "السعر بعد التأكيد" : "الدفع بعد التأكيد"}</span>`;
     return `<div class="ci">${th}<div class="t"><b>${title}</b><small>${sub} · ${l.sum == null ? (l.sample ? (l.byC ? sampleTxt() : "مجاناً") : "السعر عند التأكيد") : fmt(l.sum)}</small>${tag}</div>
       <div class="qty"><button data-k="${esc(l.k)}" data-d="1" aria-label="زيادة">+</button><span>${num(l.n)}</span><button data-k="${esc(l.k)}" data-d="-1" aria-label="نقص">−</button></div>${cin}</div>`;
   }).join("") : `<p style="color:var(--muted);text-align:center;padding:40px 0">السلة فارغة</p>`;
-  { const oc = $("#oColor"), need = T.L.some(l => l.p && l.size && String(l.size).endsWith(CSUF) && !l.cc); if (oc) { oc.classList.toggle("need", need); oc.placeholder = need ? "🎨 اكتب كود اللون (مثلاً 1024 أو اسمه) – مهم" : oc.dataset.ph || oc.placeholder; if (!oc.dataset.ph && !need) oc.dataset.ph = oc.placeholder } }
+  { const oc = $("#oColor"), need = T.L.some(l => l.p && l.size && (String(l.size).endsWith(CSUF) || fxPk(l.p, l.size)) && !l.cc); if (oc) { oc.classList.toggle("need", need); oc.placeholder = need ? "🎨 اكتب كود اللون (مثلاً 1024 أو اسمه) – مهم" : oc.dataset.ph || oc.placeholder; if (!oc.dataset.ph && !need) oc.dataset.ph = oc.placeholder } }
   $("#subtotal").textContent = fmt(T.sub);
   { const D0 = DISC(), low = D0 && D0.min && T.sub < D0.min, DD = low ? REFD : D0; $("#discRow").hidden = !DD && !low; if (DD) { $("#discLabel").textContent = `${DD.label} (${num(DD.percent)}٪)`; $("#discVal").textContent = "− " + fmt(T.d) } else if (low) { $("#discLabel").textContent = `${D0.label}: بيتطبق على الطلبات فوق ${fmt(D0.min)}`; $("#discVal").textContent = "" } }
   refCheck();
