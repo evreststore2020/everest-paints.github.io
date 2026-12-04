@@ -132,10 +132,13 @@ function tintUnit(p, size, code) {
   if (!TT || !code || !size || !String(size).endsWith(CSUF) || !tintable(p)) return null;
   /* الإنامل: تركيبة مختلفة لبعض الألوان، والعبوة الكبيرة صبغتها محسوبة على 10 لتر (زي JCM) */
   const cd = normCode(code), isE = Array.isArray(TT.eg) && TT.eg.includes(p.id), en = isE && TT.e && TT.e[cd];
-  const w = PK(p).find(k => pkKey(k) === size.slice(0, -CSUF.length)), e = Array.isArray(en) ? en : TT.c && TT.c[cd];
+  /* الخارجي (جوتاشيلد): المنتج تبع مجموعة ليها تركيباتها – 0 = نفس تركيبة الداخلي، ولو اللون مش في المجموعة يبقى مش متاح للمنتج ده */
+  const gk = TT.g && typeof TT.g === "object" ? TT.g[p.id] : null, xv = gk && TT.x && TT.x[gk] ? TT.x[gk][cd] : undefined;
+  const ten = (Array.isArray(TT.t10) ? TT.t10 : TT.eg || []).includes(p.id);
+  const w = PK(p).find(k => pkKey(k) === size.slice(0, -CSUF.length)), e = gk ? (xv === 0 ? TT.c && TT.c[cd] : xv) : Array.isArray(en) ? en : TT.c && TT.c[cd];
   if (!w || !Array.isArray(e)) return null;
   const nl = w.s >= 6 ? 9 : w.s >= 2 ? 3 : 1, b = ((TT.b[p.id] || {})[e[0]] || [])[nl === 9 ? 0 : nl === 3 ? 1 : 2];
-  return +b > 0 && +e[1] >= 0 ? Math.ceil(+b + +e[1] * (isE && nl === 9 ? 10 : nl) / 9 - 1e-9) : null;
+  return +b > 0 && +e[1] >= 0 ? Math.ceil(+b + +e[1] * (ten && nl === 9 ? 10 : nl) / 9 - 1e-9) : null;
 }
 /* «ألوان خاصة» اللي ليها سعر في الليستة (الخارجي): سعر ثابت لأي لون، بيتدفع فوراً (من مفتاح في اللوحة) */
 const fxPk = (p, key) => { if (!TT || TT.fx !== true || !p || !key || String(key).endsWith(CSUF)) return false; const k = findPk(p, key); return !!(k && k.v === TINT && k.p != null) };
