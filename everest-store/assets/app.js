@@ -11,7 +11,8 @@ const fmt = n => Math.round(n).toLocaleString("ar-EG") + " ج.م";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
 /* لو الزائر لسه ما سجّلش: المتجر بيبان مقفول من أول لحظة لحد ما شاشة التسجيل تظهر */
-{ const c = store.get("everest-customer", null), v = +store.get("everest-visitor", 0) || 0; if (!(c && c.name && c.email && c.type && c.phone && c.area) && Date.now() - v > 7 * 864e5 && !new URLSearchParams(location.search).has("preview")) { document.documentElement.classList.add("cust-gate"); setTimeout(() => { const m = document.getElementById("aModal"); if (!m || m.hidden) document.documentElement.classList.remove("cust-gate") }, 6000) } }
+/* التصفح حر من أول لحظة (التسجيل اختياري من زرار «تسجيل الدخول») */
+document.documentElement.classList.remove("cust-gate");
 
 /* ---------- تحميل البيانات ---------- */
 let DATA;
@@ -1173,7 +1174,7 @@ if (SB && !preview) SB.select("site_data", "select=value&key=eq.ticker").then(r 
       <p class="muted">${edit ? "تقدر تعدّل بياناتك في أي وقت." : "سجّل مرة واحدة بس – ومش هتحتاج تكتب بياناتك تاني مع كل طلب."}</p>
       <form id="aForm" novalidate data-type="${esc(m.type || "")}">
         <div class="field atype"><label>إنت مين؟ <b class="req">*</b></label>
-          <div class="achips big" role="radiogroup">${[...CTYPES, ...(edit ? [] : ["زائر"])].map(x => `<label class="${x === "زائر" ? "visitor-chip" : ""}"><input type="radio" name="type" value="${esc(x)}" ${m.type === x ? "checked" : ""}><span>${x === "زائر" ? "👀 زائر" : esc(x)}</span></label>`).join("")}</div></div>
+          <div class="achips big" role="radiogroup">${[...CTYPES, ...(edit || !gated ? [] : ["زائر"])].map(x => `<label class="${x === "زائر" ? "visitor-chip" : ""}"><input type="radio" name="type" value="${esc(x)}" ${m.type === x ? "checked" : ""}><span>${x === "زائر" ? "👀 زائر" : esc(x)}</span></label>`).join("")}</div></div>
         <div class="vinfo">تقدر تتفرج على المنتجات والأسعار من غير تسجيل. لما تحب تطلب، هنطلب منك اسمك ورقمك بس.</div>
         <div class="basef">
           <div class="afields">
@@ -1204,7 +1205,7 @@ if (SB && !preview) SB.select("site_data", "select=value&key=eq.ticker").then(r 
     sync();
     F.addEventListener("submit", submit);
     const wk = $("#aWork"); if (wk) wk.onclick = workForm;
-    const out = $("#aOut"); if (out) out.onclick = () => { ME = null; try { localStorage.removeItem(CK); localStorage.removeItem(SEEN); localStorage.removeItem(VK) } catch (e) {} paint(); toast("تم تسجيل الخروج"); gate() };
+    const out = $("#aOut"); if (out) out.onclick = () => { ME = null; try { localStorage.removeItem(CK); localStorage.removeItem(SEEN); localStorage.removeItem(VK) } catch (e) {} paint(); close(); toast("تم تسجيل الخروج") };
   };
   /* أعضاء النادي بيرفعوا صور شغلهم – بتستنى موافقة إفرست قبل ما تظهر في صفحتهم */
   const workForm = () => {
@@ -1341,11 +1342,11 @@ if (SB && !preview) SB.select("site_data", "select=value&key=eq.ticker").then(r 
   window.everestMe = () => ok() ? {name: ME.name, phone: ME.phone, type: ME.type} : null;
   window.everestRef = () => REFC.on === false ? null : (ok() && ME.ref) || store.get("everest-sponsor", null) || null;
   paint(); fill();
-  if (!ok() && !visitor() && !preview) gate();
-  else document.documentElement.classList.remove("cust-gate");
+  document.documentElement.classList.remove("cust-gate");
+  void gate;
   /* زائر ما سجّلش: تذكير صغير بخصم الترحيب بعد شوية (مرة كل 3 أيام لو قفله) */
   const WX = "everest-wel-x";
-  if (WON && !preview && !ok() && visitor() && Date.now() - (+store.get(WX, 0) || 0) > 3 * 864e5) setTimeout(() => {
+  if (WON && !preview && !ok() && Date.now() - (+store.get(WX, 0) || 0) > 3 * 864e5) setTimeout(() => {
     if (ok() || !modal.hidden || document.getElementById("welNudge")) return;
     document.body.insertAdjacentHTML("beforeend", `<div class="wnudge" id="welNudge" role="dialog" aria-label="خصم الترحيب"><button class="wn-x" type="button" aria-label="إغلاق">✕</button><span class="wn-ic">🎁</span><div><b>خصم ${esc(WEL.pct)}٪ على أول طلب</b><small>سجّل في دقيقة والكود يظهرلك على طول</small></div><button class="btn btn-primary wn-go" type="button">سجّل دلوقتي</button></div>`);
     const n = document.getElementById("welNudge"), bye = () => { n.classList.add("out"); setTimeout(() => n.remove(), 300) };
