@@ -76,7 +76,7 @@ const phoneDigits = s => String(s || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥�
 const P = DATA.products.filter(p => p.active !== false);
 const byId = id => DATA.products.find(p => p.id === id);
 const J = "https://www.jotun.com/eg-ar/decorative/products/";
-const IMG = id => `https://cdn-pim.jotun.com/images/ProductImages/${id}/1300x1334/${id}.png?format=webp&width=562&quality=70`;
+const IMG = (id, w = 440) => `https://cdn-pim.jotun.com/images/ProductImages/${id}/1300x1334/${id}.png?format=webp&width=${w}&quality=70`;
 const JOTUN_LOGO = "https://www.jotun.com/siteassetsjot03/jotun-logo-new.svg";
 const wa = t => `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(String(t).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, "").replace(/[ \t]{2,}/g, " ").trim())}`;
 /* الوحدة بتتكتب من اللوحة (لتر، كجم، قطعة، كرتونة، شيكارة، برميل…) */
@@ -345,6 +345,8 @@ function renderCart() {
   $("#subtotal").textContent = fmt(T.sub);
   { const D0 = DISC(), low = D0 && D0.min && T.sub < D0.min, DD = low ? REFD : D0; $("#discRow").hidden = !DD && !low; if (DD) { $("#discLabel").textContent = `${DD.label} (${num(DD.percent)}٪)`; $("#discVal").textContent = "− " + fmt(T.d) } else if (low) { $("#discLabel").textContent = `${D0.label}: بيتطبق على الطلبات فوق ${fmt(D0.min)}`; $("#discVal").textContent = "" } }
   refCheck();
+  { const tl = $("#total") && $("#total").previousElementSibling; if (tl) tl.textContent = T.unknown ? "الإجمالي التقريبي" : "الإجمالي (من غير التوصيل)" }
+  if (!$("#dlvRow") && $("#total")) $("#total").parentElement.insertAdjacentHTML("afterend", `<div class="sub dlv" id="dlvRow"><span>🚚 التوصيل</span><span>${esc(S.deliveryNote || "حسب المنطقة – هنأكده معاك")}</span></div>`);
   $("#total").textContent = fmt(T.tot); $("#cartCount").textContent = num(T.cnt); { const fc = $("#fcart"); if (fc) { fc.hidden = !T.cnt; fc.querySelector("b").textContent = num(T.cnt) } } $("#totNote").style.display = T.unknown ? "block" : "none";
   const pb = $("#payBox"); if (pb) pb.innerHTML = payBoxHTML(T);
   const due = dueNow(T), btn = $("#checkout");
@@ -1033,7 +1035,7 @@ if (document.body.dataset.dynamic) {
   else {
     const CN = {interior: "دهانات داخلية", deco: "تأثيرات ديكورية", exterior: "دهانات خارجية", prep: "تأسيس ومعاجين", wood: "دهانات أخشاب", industrial: "دهانات صناعية"};
     document.title = `${PD.ar} ${PD.en} | إفرست للدهانات`;
-    $("#pdGal").innerHTML = SRC(PD) ? `<img src="${esc(SRC(PD).replace("width=562", "width=800"))}" alt="${esc(PD.en)}">` : `<div style="transform:scale(1.8)">${canHTML(PD.id)}</div>`;
+    $("#pdGal").innerHTML = SRC(PD) ? `<img src="${esc(SRC(PD).replace("width=440", "width=800"))}" alt="${esc(PD.en)}">` : `<div style="transform:scale(1.8)">${canHTML(PD.id)}</div>`;
     $("#pdLine").textContent = PD.line || ""; $("#pdName").textContent = PD.ar; $("#pdEn").textContent = PD.en || ""; $("#pdDesc").textContent = PD.d || "";
     $("#pdCrumb").textContent = PD.ar; $("#pdCat").textContent = CN[PD.cat] || catLabel(PD.cat) || "المنتجات";
     if (!isJ(PD)) { $("#pdLine").textContent = brandOf(PD) + (PD.line && PD.line !== brandOf(PD) ? " · " + PD.line : ""); const ul = $("#pdCov") && $("#pdCov").parentElement; if (ul) ul.innerHTML = `<li>✓ منتج أصلي من إفرست للدهانات</li><li>✓ مناسب لتجهيز وتشطيب أعمال الدهان</li>` }

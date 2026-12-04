@@ -684,9 +684,9 @@ footer.site{padding-bottom:96px}
   #grid.products{grid-template-columns:1fr 1fr;gap:12px}
   #grid .card .vis{aspect-ratio:1/.9}
   #grid .card .vis img{height:82%;width:82%}
-  #grid .card .tag{top:8px;right:8px;font-size:10px;padding:2px 6px}
+  #grid .card .tag{top:8px;right:8px;font-size:12px;padding:2px 6px}
   #grid .card .body{padding:10px 2px 2px;gap:6px}
-  #grid .card .line{font-size:11px}
+  #grid .card .line{font-size:12px}
   #grid .card h3{font-size:14px;line-height:1.45}
   #grid .card .en,#grid .card .feats,#grid .card .links{display:none}
   #grid .card .sizes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
@@ -695,8 +695,8 @@ footer.site{padding-bottom:96px}
   #grid .card .sizes button{flex:none;padding:2px 7px;font-size:11px}
   #grid .card .foot{padding-top:8px;gap:8px}
   #grid .card .price b{font-size:16px}
-  #grid .card .price small{font-size:11px}
-  #grid .card .paytag{font-size:10px}
+  #grid .card .price small{font-size:12px}
+  #grid .card .paytag{font-size:12px}
   #grid .card .add{padding:9px 6px;font-size:13px}
 }
 
@@ -706,7 +706,7 @@ footer.site{padding-bottom:96px}
 .tintsw button.on{border-color:var(--ink);background:var(--ink);color:#fff}
 .tintsw button[data-color="1"].on{background:#b5179e;border-color:#b5179e}
 #oColor.need{border-color:#b5179e;box-shadow:0 0 0 2px rgba(181,23,158,.15)}
-@media (max-width:700px){#grid .card .tintsw{margin-top:4px}#grid .card .tintsw button{padding:4px 4px;font-size:11px}}
+@media (max-width:700px){#grid .card .tintsw{margin-top:4px}#grid .card .tintsw button{padding:4px 4px;font-size:12px}}
 
 /* ---------- المحفظة الإلكترونية ---------- */
 .pb-sub{display:block;font-size:11px;font-weight:400;opacity:.75;margin-top:2px}
@@ -975,4 +975,12 @@ html.price-lock .paytag{display:none}
   .fcart[hidden]{display:none}
   .fcart b{background:#feb206;color:#0b2a4a;border-radius:12px;min-width:24px;height:24px;display:grid;place-items:center;font-size:13px;padding:0 6px}
   .toast{bottom:92px;max-width:calc(100% - 24px)}
+}
+
+/* ===== تحسينات: سطر التوصيل + خطوط الموبايل ===== */
+.sub.dlv{font-size:13px;color:var(--muted)}
+.sub.dlv span:last-child{text-align:start}
+@media (max-width:700px){
+  body #colours b,body #colours small,body #viz button,body .card .line,body .card .tintsw button,body .card small,body .card .paytag,body .card .tag,
+  body #drawer .ltag,body #drawer small,body .cart-count,body .vsrc,body .pb-sub,body #catalogs i,body #pros small{font-size:12px}
 }
