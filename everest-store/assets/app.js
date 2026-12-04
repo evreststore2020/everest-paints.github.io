@@ -51,6 +51,12 @@ if (MT && MT.mode === "full" && !preview) {
   addEventListener("beforeinstallprompt", e => { e.preventDefault(); window.__evInstall = e; document.querySelectorAll("[data-install]").forEach(b => b.hidden = false) });
   addEventListener("appinstalled", () => { window.__evInstall = null; document.querySelectorAll("[data-install]").forEach(b => b.hidden = true); try { gtag("event", "app_installed") } catch (e) {} });
 }
+/* ---------- 🔒 إخفاء الأسعار عن غير المسجّلين (مفتاح من اللوحة) ---------- */
+const regd = () => { const c = store.get("everest-customer", null); return !!(c && c.name && c.email && c.type && c.phone && c.area) };
+const PLOCK = () => S.hidePrices === true && !preview && !regd();
+const plockTxt = () => { const w = S.welcome || {}; return "🔒 سجّل وشوف السعر" + (w.on && w.code && +w.pct > 0 ? ` – وخد خصم ${num(w.pct)}٪` : "") };
+if (PLOCK()) document.documentElement.classList.add("price-lock");
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-plock]"); if (b) { e.preventDefault(); e.stopPropagation(); window.everestLogin && window.everestLogin() } }, true);
 const isApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true, isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 /* زرار «ثبّت الأبلكيشن»: أندرويد/كمبيوتر بيظهر نافذة التثبيت، والآيفون بيظهر الخطوات */
 async function installApp() {
@@ -118,7 +124,7 @@ const TINT = "ألوان خاصة";
 const tinted = (p, key) => { const k = key && findPk(p, key); return !!(k && (k.v === TINT || k.v === COLOR)) };
 const payTag = (p, key) => packPrice(p, key) == null ? "" : tinted(p, key) ? `<small class="paytag tint">🎨 يتلوّن حسب طلبك – نأكد السعر قبل الدفع</small>` : PAY.instant !== false ? `<small class="paytag fixed">✓ سعر ثابت – ادفع أونلاين فوراً</small>` : "";
 /* سعر عيّنة اللون: ثابت، أو «حسب اللون» (بيتأكد مع العميل) */
-const sampleTxt = () => S.samplePrice != null && +S.samplePrice > 0 ? `حسب اللون (يبدأ من ${fmt(S.samplePrice)})` : "حسب اللون";
+const sampleTxt = () => !PLOCK() && S.samplePrice != null && +S.samplePrice > 0 ? `حسب اللون (يبدأ من ${fmt(S.samplePrice)})` : "حسب اللون";
 /* العبوة الافتراضية: أكبر عبوة بيضا ليها سعر */
 const defKey = p => { const L = PK(p); if (!L.length) return ""; const W = L.filter(k => isWhite(k) && k.p != null), A = (W.length ? W : L).slice().sort((a, b) => b.s - a.s); return pkKey(A[0]) };
 const pageUrl = p => PAGES && !PAGES.has(p.id) ? `${BASE}product.html?id=${encodeURIComponent(p.id)}` : `${BASE}p/${p.id}.html`;
@@ -267,6 +273,7 @@ async function refCheck() {
 }
 document.addEventListener("change", e => { if (e.target && e.target.id === "oPhone") renderCart() });
 function addToCart(key, n, silent) {
+  if (n > 0 && PLOCK()) { toast("سجّل الأول علشان تشوف الأسعار وتطلب 🙂"); window.everestLogin && window.everestLogin(); return }
   cart[key] = (cart[key] || 0) + n; if (cart[key] <= 0) delete cart[key]; save(); renderCart();
   if (n > 0) { const [id, s] = key.split("|"); const p = byId(id); track("add_to_cart", {currency: "EGP", value: p ? (packPrice(p, s || null) || 0) * n : 0, items: [{item_id: id, item_name: p ? p.en : "colour sample " + s}]}); if (!silent) toast("تمت الإضافة للسلة ✓") }
 }
@@ -392,7 +399,7 @@ if ($("#items")) {
     if (e.target.name === "pbSplit") PAYSTATE.split = e.target.value;
     store.set("everest-pay", {method: PAYSTATE.method, split: PAYSTATE.split}); renderCart();
   });
-  const openC = () => { $("#drawer").classList.add("on"); $("#overlay").classList.add("on") };
+  const openC = () => { if (PLOCK()) { toast("سجّل الأول علشان تشوف الأسعار وتطلب 🙂"); return window.everestLogin && window.everestLogin() } $("#drawer").classList.add("on"); $("#overlay").classList.add("on") };
   const closeC = () => { $("#drawer").classList.remove("on"); $("#overlay").classList.remove("on"); const s = $("#oSuccess"); if (s) s.remove() };
   window.everestOpenCart = openC;
   $("#openCart").onclick = openC; $("#closeCart").onclick = closeC; $("#overlay").onclick = closeC;
@@ -471,6 +478,7 @@ const colorOn = {};
 const keyOf = p => sel[p.id] == null ? "" : sel[p.id] + (colorOn[p.id] && canTint(p) ? CSUF : "");
 const sel = {}; P.forEach(p => { const L = PK(p), W = L.filter(isWhite); const d = (W.length ? W : L).slice().sort((a, b) => b.s - a.s)[0]; sel[p.id] = d ? pkKey(d) : null });
 function cardPrice(p) {
+  if (PLOCK()) return `<div class="price"><button type="button" class="plock" data-plock>${plockTxt()}</button></div>`;
   if (colorOn[p.id] && canTint(p)) return `<div class="price"><span class="ask">السعر بعد التأكيد</span> <small>/ ${unitLabel(p, keyOf(p))}</small><small class="paytag tint">🎨 بيتلوّن في الماكينة – نأكد السعر معاك قبل الدفع</small></div>`;
   const pr = packPrice(p, sel[p.id]);
   if (pr == null) return `<div class="price"><span class="ask">السعر عند الطلب</span></div>`;
@@ -651,7 +659,7 @@ if ($("#cP")) {
     $("#rQ").textContent = num(qty) + " " + p.u;
     $("#rPk").textContent = plan ? planTxt(plan) : `${num(Math.ceil(qty))} ${p.u} (حسب العبوات المتاحة)`;
     $("#rPr").textContent = pq ? `${primer.ar}: ${pplan ? planTxt(pplan) : num(pq) + " " + primer.u}` : "—";
-    $("#rC").textContent = cost ? fmt(cost) + (unknown ? " +" : "") : "السعر عند الطلب";
+    $("#rC").textContent = PLOCK() ? "🔒 سجّل وشوف التكلفة" : cost ? fmt(cost) + (unknown ? " +" : "") : "السعر عند الطلب";
     last = {p, qty, plan, primer, pq, pplan};
   };
   ["#cL", "#cW", "#cH", "#cD", "#cWin", "#cCeil", "#cP", "#cPrimer"].forEach(s => $(s).addEventListener("input", calc));
@@ -691,7 +699,7 @@ if ($("#pkgs")) {
         <ul>${(k.includes || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
         <div class="est">
           <small>مساحة الدهان التقريبية ${num(Math.round(e.area))} م² · خامات: ~${num(e.qty)} لتر دهان + ${num(e.pq)} لتر برايمر${e.aq ? ` + ${num(e.aq)} لتر ${esc(e.ac.ar)}` : ""}</small>
-          ${e.cost != null ? `<b>${fmt(e.cost)}</b><small>شامل الخامات والتنفيذ – تقديري</small>` : `<b style="font-size:18px">عرض سعر بعد المعاينة</b><small>المعاينة والقياس مجاناً</small>`}
+          ${PLOCK() ? `<button type="button" class="plock" data-plock>${plockTxt()}</button>` : e.cost != null ? `<b>${fmt(e.cost)}</b><small>شامل الخامات والتنفيذ – تقديري</small>` : `<b style="font-size:18px">عرض سعر بعد المعاينة</b><small>المعاينة والقياس مجاناً</small>`}
         </div>
         <button class="btn ${i === 1 ? "btn-primary" : "btn-navy"}" data-pk="${k.id}">اطلب هذه الباقة</button>
       </div>`;
@@ -1330,7 +1338,7 @@ if (SB && !preview) SB.select("site_data", "select=value&key=eq.ticker").then(r 
   };
   /* بنملا خانات الاسم والموبايل في الطلب والحجز تلقائي */
   const fill = () => { if (!ME) return; for (const [s, v] of [["#oName", ME.name], ["#oPhone", ME.phone], ["#oAddr", ME.area], ["input[name=name]", ME.name], ["input[name=phone]", ME.phone]]) for (const el of document.querySelectorAll(s)) if (!el.closest("#aModal") && !el.value && v) el.value = v };
-  const close = () => { if (gated) return; modal.hidden = true; document.body.style.overflow = "" };
+  const close = () => { if (gated) return; modal.hidden = true; document.body.style.overflow = ""; if (document.documentElement.classList.contains("price-lock") && ok()) location.reload() };
   const open = () => { form(); modal.hidden = false; document.body.style.overflow = "hidden" };
   /* المتجر مقفول لحد ما الزائر يسجّل أو يختار «زائر» (ما عدا وضع المعاينة من لوحة التحكم) */
   const gate = () => { gated = true; document.documentElement.classList.add("cust-gate"); open() };
