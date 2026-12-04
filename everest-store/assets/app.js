@@ -11,7 +11,7 @@ const fmt = n => Math.round(n).toLocaleString("ar-EG") + " ج.م";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
 /* لو الزائر لسه ما سجّلش: المتجر بيبان مقفول من أول لحظة لحد ما شاشة التسجيل تظهر */
-{ const c = store.get("everest-customer", null), v = +store.get("everest-visitor", 0) || 0; if (!(c && c.name && c.email && c.type && c.phone && c.area) && Date.now() - v > 7 * 864e5 && !new URLSearchParams(location.search).has("preview")) document.documentElement.classList.add("cust-gate") }
+{ const c = store.get("everest-customer", null), v = +store.get("everest-visitor", 0) || 0; if (!(c && c.name && c.email && c.type && c.phone && c.area) && Date.now() - v > 7 * 864e5 && !new URLSearchParams(location.search).has("preview")) { document.documentElement.classList.add("cust-gate"); setTimeout(() => { const m = document.getElementById("aModal"); if (!m || m.hidden) document.documentElement.classList.remove("cust-gate") }, 6000) } }
 
 /* ---------- تحميل البيانات ---------- */
 let DATA;
@@ -666,14 +666,14 @@ if ($("#cP")) {
 
 /* ---------- الباقات ---------- */
 if ($("#pkgs")) {
-  const pkgs = (DATA.packages || []).filter(k => k.active !== false);
+  const pkgs = (DATA.packages || []).filter(k => k && k.active !== false && byId(k.product) && byId(k.product).cov > 0);
   const est = (k, floor) => {
     const p = byId(k.product), pr = byId(k.primer), ac = k.accent ? byId(k.accent) : null;
     const walls = floor * (S.wallFactor || 2.8), area = walls + floor; // جدران + أسقف
     const accentArea = ac ? walls * 0.1 : 0;
     const qty = Math.ceil((area - accentArea) * k.coats / p.cov * 1.05);
-    const pq = pr ? Math.ceil(area / pr.cov) : 0;
-    const aq = ac ? Math.ceil(accentArea * 2 / ac.cov * 1.05) : 0;
+    const pq = pr && pr.cov > 0 ? Math.ceil(area / pr.cov) : 0;
+    const aq = ac && ac.cov > 0 ? Math.ceil(accentArea * 2 / ac.cov * 1.05) : 0;
     const up = x => x ? unitPrice(x) : 0;
     const known = up(p) != null && (!pr || up(pr) != null) && (!ac || up(ac) != null) && k.laborPerM2 != null;
     const cost = known ? qty * up(p) + pq * up(pr) + aq * up(ac) + k.laborPerM2 * area : null;
@@ -687,7 +687,7 @@ if ($("#pkgs")) {
         <span class="tag">${esc(k.tag)}</span>
         <h3>${esc(k.name)}</h3>
         <div class="prod">${SRC(e.p) ? `<img src="${esc(SRC(e.p))}" alt="">` : ""}<div><b>${esc(e.p.ar)}</b><small>${num(k.coats)} طبقة + برايمر${e.ac ? " + " + esc(e.ac.ar) : ""}</small></div></div>
-        <ul>${k.includes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+        <ul>${(k.includes || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>
         <div class="est">
           <small>مساحة الدهان التقريبية ${num(Math.round(e.area))} م² · خامات: ~${num(e.qty)} لتر دهان + ${num(e.pq)} لتر برايمر${e.aq ? ` + ${num(e.aq)} لتر ${esc(e.ac.ar)}` : ""}</small>
           ${e.cost != null ? `<b>${fmt(e.cost)}</b><small>شامل الخامات والتنفيذ – تقديري</small>` : `<b style="font-size:18px">عرض سعر بعد المعاينة</b><small>المعاينة والقياس مجاناً</small>`}
@@ -1355,4 +1355,4 @@ if (SB && !preview) SB.select("site_data", "select=value&key=eq.ticker").then(r 
   /* زيارة جديدة لعميل مسجّل → بتظهر في اللوحة (مرة كل 6 ساعات بالكتير) */
   if (ok() && !preview && Date.now() - (+store.get(SEEN, 0) || 0) > 6 * 3600e3) { store.set(SEEN, Date.now()); logEvent("login", {name: ME.name, phone: ME.phone, area: ME.area, details: "الإيميل: " + ME.email + "\nنوع العميل: " + ME.type}) }
 })();
-})();
+})().catch(e => { document.documentElement.classList.remove("cust-gate"); console.error("Everest:", e) });
