@@ -335,7 +335,18 @@ function totals() {
 /* اختيارات الدفع بتتحفظ على الجهاز */
 const PAYSTATE = Object.assign({method: METHODS[0] ? METHODS[0][0] : "cod", split: "now"}, store.get("everest-pay", {}));
 if (!METHOD_NAME[PAYSTATE.method] && METHODS[0]) PAYSTATE.method = METHODS[0][0];
-const dueNow = T => PAYSTATE.method === "cod" ? 0 : T.mode === "instant" ? T.fixedNet : T.mode === "mixed" && PAYSTATE.split === "now" ? T.fixedNet : 0;
+/* التوصيل: سعر ثابت لكل منطقة من اللوحة (settings.delivery = {zones: [{n, p}], free, pickup}) – السيرفر بيحسبه بنفس الطريقة */
+const DLV = () => { const d = S.delivery; return d && Array.isArray(d.zones) && d.zones.some(z => z && z.n) ? d : null };
+let ZONE = store.get("everest-zone", "");
+function dlvFee(T) {
+  const d = DLV(); if (!d) return null;
+  if (ZONE === "__o") return {other: true};
+  if (ZONE === "__p" && d.pickup) return {fee: 0, pick: true};
+  const z = d.zones.find(z => z && z.n === ZONE && +z.p >= 0 && z.p !== "" && z.p != null); if (!z) return {none: true};
+  const free = +d.free > 0 && +z.p > 0 && T.tot >= +d.free; return {fee: free ? 0 : +z.p, free, left: +d.free > 0 && !free && +z.p > 0 ? +d.free - T.tot : 0};
+}
+const dueNow0 = T => PAYSTATE.method === "cod" ? 0 : T.mode === "instant" ? T.fixedNet : T.mode === "mixed" && PAYSTATE.split === "now" ? T.fixedNet : 0;
+const dueNow = T => { const b = dueNow0(T), f = dlvFee(T); return b > 0 && f && f.fee != null ? b + f.fee : b };
 const MODE_TXT = {instant: "دفع فوري", confirm: "الدفع بعد التأكيد", mixed: "مخلوط (جزء فوري وجزء بعد التأكيد)"};
 function payBoxHTML(T) {
   if (!T.L.length) return "";
@@ -378,9 +389,20 @@ function renderCart() {
   $("#subtotal").textContent = fmt(T.sub);
   { const D0 = DISC(), low = D0 && D0.min && T.sub < D0.min, DD = low ? REFD : D0; $("#discRow").hidden = !DD && !low; if (DD) { $("#discLabel").textContent = `${DD.label} (${num(DD.percent)}٪)`; $("#discVal").textContent = "− " + fmt(T.d) } else if (low) { $("#discLabel").textContent = `${D0.label}: بيتطبق على الطلبات فوق ${fmt(D0.min)}`; $("#discVal").textContent = "" } }
   refCheck();
-  { const tl = $("#total") && $("#total").previousElementSibling; if (tl) tl.textContent = T.unknown ? "الإجمالي التقريبي" : "الإجمالي (من غير التوصيل)" }
-  if (!$("#dlvRow") && $("#total")) $("#total").parentElement.insertAdjacentHTML("afterend", `<div class="sub dlv" id="dlvRow"><span>🚚 التوصيل</span><span>${esc(S.deliveryNote || "حسب المنطقة – هنأكده معاك")}</span></div>`);
-  $("#total").textContent = fmt(T.tot); $("#cartCount").textContent = num(T.cnt); { const fc = $("#fcart"); if (fc) { fc.hidden = !T.cnt; fc.querySelector("b").textContent = num(T.cnt) } } $("#totNote").style.display = T.unknown ? "block" : "none";
+  const F = dlvFee(T), FEE = F && F.fee != null ? F.fee : 0;
+  { const tl = $("#total") && $("#total").previousElementSibling; if (tl) tl.textContent = T.unknown ? "الإجمالي التقريبي" : F && F.fee != null ? "الإجمالي شامل التوصيل" : "الإجمالي (من غير التوصيل)" }
+  if (!$("#dlvRow") && $("#total")) $("#total").parentElement.insertAdjacentHTML("afterend", `<div class="sub dlv" id="dlvRow"><span>🚚 التوصيل</span><span></span></div>`);
+  { const r = $("#dlvRow"); if (r) r.lastElementChild.innerHTML = !F ? esc(S.deliveryNote || "حسب المنطقة – هنأكده معاك")
+      : F.pick ? "استلام من المحل – مجاناً" : F.fee != null ? (F.fee ? fmt(F.fee) : "مجاناً 🎉") + (F.left > 0 ? `<small style="display:block;font-size:12px;color:#0a7a3e">ضيف ${fmt(F.left)} والتوصيل يبقى مجاناً</small>` : "")
+      : F.other ? "هنأكده معاك" : "اختار منطقتك تحت ⬇" }
+  /* اختيار منطقة التوصيل (بيظهر لو فيه مناطق متسجّلة في اللوحة) */
+  { const D0 = DLV(), ad = $("#oAddr"), ad0 = ad && ad.closest(".field");
+    if (D0 && ad0 && !$("#oZone")) {
+      ad0.insertAdjacentHTML("beforebegin", `<div class="field full" id="zoneF"><label>منطقة التوصيل <b class="req">*</b></label><select id="oZone"><option value="">اختار منطقتك…</option>${D0.zones.filter(z => z && z.n && +z.p >= 0 && z.p !== "" && z.p != null).map(z => `<option value="${esc(z.n)}">${esc(z.n)} – ${+z.p ? fmt(+z.p) : "مجاناً"}</option>`).join("")}${D0.pickup ? `<option value="__p">استلام من المحل – مجاناً</option>` : ""}<option value="__o">منطقة تانية – هنأكد التوصيل معاك</option></select></div>`);
+      const sel = $("#oZone"); if ([...sel.options].some(o => o.value === ZONE)) sel.value = ZONE; else ZONE = "";
+      sel.addEventListener("change", () => { ZONE = sel.value; store.set("everest-zone", ZONE); sel.style.borderColor = ""; renderCart() });
+    } }
+  $("#total").textContent = fmt(T.tot + FEE); $("#cartCount").textContent = num(T.cnt); { const fc = $("#fcart"); if (fc) { fc.hidden = !T.cnt; fc.querySelector("b").textContent = num(T.cnt) } } $("#totNote").style.display = T.unknown ? "block" : "none";
   const pb = $("#payBox"); if (pb) pb.innerHTML = payBoxHTML(T);
   const due = dueNow(T), btn = $("#checkout");
   if (btn) btn.textContent = MT ? "📲 ابعت طلبك على واتساب" : !T.L.length ? "إرسال الطلب" : due > 0 ? `تأكيد الطلب والدفع (${fmt(due)})` : "تأكيد الطلب";
@@ -471,6 +493,9 @@ if ($("#items")) {
     const T = totals(); if (!T.L.length) return toast("السلة فارغة");
     const name = $("#oName").value.trim(), phone = $("#oPhone").value.trim(), addr = $("#oAddr").value.trim();
     if (!name || !phone) return toast("من فضلك اكتب الاسم ورقم الهاتف");
+    const F = dlvFee(T), FEE = F && F.fee != null ? F.fee : 0;
+    if (F && F.none && !MT) { const z = $("#oZone"); if (z) { z.style.borderColor = "#b5179e"; z.focus() } return toast("من فضلك اختار منطقة التوصيل") }
+    const dlvTxt = !F ? "" : F.pick ? "الاستلام: من المحل" : F.other ? "التوصيل: منطقة تانية – هيتأكد" : `التوصيل (${ZONE}): ${FEE ? fmt(FEE) : "مجاناً"}`;
     const no = orderNo(), method = PAYSTATE.method, due = dueNow(T);
     /* السعر بيتحفظ مع الطلب وقت عمله – لو الأسعار اتغيرت بعدين الطلب بيفضل بسعره */
     const lines = T.L.map(l => (l.sample ? `• عيّنة لون ${l.code} ${l.name} × ${l.n}` : `• ${l.p.ar} — ${l.size ? `عبوة ${unitLabel(l.p, l.size)}${l.cc ? " كود " + l.cc : ""} × ${l.n}` : `${l.n} ${l.p.u}`}`) + ` = ${l.sum == null ? "السعر عند التأكيد" : fmt(l.sum)} ${l.fixed ? "[سعر ثابت]" : "[بعد التأكيد]"}`);
@@ -480,12 +505,12 @@ if ($("#items")) {
       const m2 = `أهلاً، عايز أطلب من متجر إفرست 🛒\n\n${lines.join("\n")}\n\nالمجموع التقريبي: ${fmt(T.sub)}${color ? `\nكود اللون: ${color}` : ""}\n\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${addr || "-"}`;
       window.open(wa(m2), "_blank"); const h = $("#checkoutHint"); if (h) h.textContent = "⏳ الطلب أونلاين متوقف مؤقتاً – كمّل طلبك على واتساب وهنرد عليك."; return;
     }
-    const msg = `طلب جديد من متجر إفرست 🛒\nرقم الطلب: ${no}\n\n${lines.join("\n")}\n\nالمجموع: ${fmt(T.sub)}${DISC() ? `\nخصم ${DISC().label}${DISC().code ? ` (${DISC().code})` : ""}: − ${fmt(T.d)}` : ""}\nالإجمالي التقريبي: ${fmt(T.tot)}${T.unknown ? " + منتجات سعرها عند التأكيد" : ""}${color ? `\nكود اللون: ${color}` : ""}\n${payTxt}\n\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${addr || "-"}`;
+    const msg = `طلب جديد من متجر إفرست 🛒\nرقم الطلب: ${no}\n\n${lines.join("\n")}\n\nالمجموع: ${fmt(T.sub)}${DISC() ? `\nخصم ${DISC().label}${DISC().code ? ` (${DISC().code})` : ""}: − ${fmt(T.d)}` : ""}${dlvTxt ? "\n" + dlvTxt : ""}\nالإجمالي التقريبي: ${fmt(T.tot + FEE)}${T.unknown ? " + منتجات سعرها عند التأكيد" : ""}${color ? `\nكود اللون: ${color}` : ""}\n${payTxt}\n\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${addr || "-"}`;
     track("begin_checkout", {currency: "EGP", value: T.tot, coupon: disc ? disc.code : undefined, payment_type: method});
     sending = true; $("#checkout").disabled = true; $("#checkout").textContent = "جاري إرسال الطلب…";
-    const saved = await logEvent("order", {name, phone, area: addr, total: T.tot,
-      details: `رقم الطلب: ${no}\n${lines.join("\n")}` + (window.everestRef && everestRef() ? `\nرقم الداعم: ${everestRef()}` : "") + (DISC() ? `\n${DISC().code ? "كود خصم: " + DISC().code : DISC().label} (${DISC().percent}٪)` : "") + (color ? `\nكود اللون: ${color}` : "") + `\n${payTxt}`,
-      pay: {ref: (window.everestRef && everestRef()) || null, items: T.L.map(l => { const i = l.k.indexOf("|"); return Object.assign({id: l.k.slice(0, i), k: l.sample ? l.code : l.size || "", n: l.n}, l.cc ? {c: l.cc} : {}) }), code: disc ? disc.code : null, no, mode: T.mode, method, split: T.mode === "mixed" ? PAYSTATE.split : null, due_now: due, fixed: T.fixedNet, pending_items: T.pendN, status: "لم يدفع", paid: 0, final: T.unknown || T.mode !== "instant" ? null : T.tot}});
+    const saved = await logEvent("order", {name, phone, area: [F && F.fee != null && !F.pick ? ZONE : "", addr].filter(Boolean).join(" – "), total: T.tot + FEE,
+      details: `رقم الطلب: ${no}\n${lines.join("\n")}` + (dlvTxt ? "\n" + dlvTxt : "") + (window.everestRef && everestRef() ? `\nرقم الداعم: ${everestRef()}` : "") + (DISC() ? `\n${DISC().code ? "كود خصم: " + DISC().code : DISC().label} (${DISC().percent}٪)` : "") + (color ? `\nكود اللون: ${color}` : "") + `\n${payTxt}`,
+      pay: {zone: F && !F.none ? ZONE : null, ref: (window.everestRef && everestRef()) || null, items: T.L.map(l => { const i = l.k.indexOf("|"); return Object.assign({id: l.k.slice(0, i), k: l.sample ? l.code : l.size || "", n: l.n}, l.cc ? {c: l.cc} : {}) }), code: disc ? disc.code : null, no, mode: T.mode, method, split: T.mode === "mixed" ? PAYSTATE.split : null, due_now: due, fixed: T.fixedNet, pending_items: T.pendN, status: "لم يدفع", paid: 0, final: T.unknown || T.mode !== "instant" || (F && F.fee == null) ? null : T.tot + FEE}});
     sending = false; $("#checkout").disabled = false;
     /* لو الطلب ما اتسجلش: مانقولش "تم الاستلام" ومانطلبش فلوس، والسلة بتفضل زي ما هي */
     if (!saved) { renderCart(); toast("الطلب ما اتسجلش – ابعته لينا على واتساب"); const h = $("#checkoutHint"); if (h) h.innerHTML = `⚠ الطلب ما اتسجلش. <a class="os-link" href="${wa(msg)}" target="_blank" rel="noopener">ابعته على واتساب</a> واستنى ردنا قبل أي تحويل.`; return }
