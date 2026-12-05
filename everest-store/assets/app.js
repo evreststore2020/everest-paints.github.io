@@ -1160,6 +1160,11 @@ if ("IntersectionObserver" in window) {
 /* ---------- صفحة المنتج (p/*.html) ---------- */
 const pid = document.body.dataset.product || (document.body.dataset.dynamic && new URLSearchParams(location.search).get("id"));
 const PD = pid && byId(pid);
+/* منتج اتغيّر كوده في اللوحة (مثلاً اتعمل منه نسخة «-copy»): الصفحة القديمة بتحوّل للصفحة الشغالة */
+if (pid && (!PD || PD.active === false)) {
+  const alt = P.find(p => p.id !== pid && p.id.startsWith(pid + "-"));
+  if (alt) { const q = new URLSearchParams(location.search); q.delete("id"); const u = pageUrl(alt), s = q.toString(); location.replace(u + (s ? (u.includes("?") ? "&" : "?") + s : "")) }
+}
 if (document.body.dataset.dynamic) {
   if (!PD) { $(".pd").innerHTML = `<div class="empty">المنتج غير موجود. <a class="ulink" href="${BASE}#shop">ارجع للمتجر</a></div>` }
   else {
