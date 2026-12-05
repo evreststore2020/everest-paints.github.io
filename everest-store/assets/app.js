@@ -581,8 +581,36 @@ function addSel(p) {
   if (key.endsWith(CSUF)) { addToCart(p.id + "|" + key, 1, true); if (window.everestOpenCart) { everestOpenCart(); focusCode() } else toast("تمت الإضافة ✓ – اكتب كود اللون في السلة") }
   else addToCart(p.id + "|" + key, 1);
 }
+/* ---------- بحث أذكى + التشطيب + تكلفة المتر ----------
+   البحث بيتجاهل الهمزات والتاء المربوطة وبيفهم المرادفات (مط = مطفي = matt …) */
+const normAr = s => String(s || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+const SYN = [["مط", "مطفي", "matt"], ["حريري", "سيلك", "silk", "ستان"], ["لامع", "جلوس", "gloss"], ["سيمي", "نصف لامع", "نص لامع", "semi"], ["خارجي", "واجهه", "واجهات", "exterior", "جوتاشيلد"], ["داخلي", "interior", "حوائط"], ["برايمر", "اساس", "تاسيس", "primer"], ["معجون", "putty", "تنعيم"], ["خشب", "اخشاب", "wood", "ورنيش", "صبغه"], ["حديد", "معادن", "صدا", "metal"], ["ارضيات", "ارضيه", "floor"], ["ديكور", "ديكوري", "تاثيرات", "deco"]].map(g => g.map(normAr));
+/* درجة التطابق: الاسم أهم من المميزات، والمميزات أهم من الوصف (0 = مش مطابق) */
+const hasW = (T, w) => w.length <= 2 ? (" " + T.replace(/[/،,()–-]/g, " ")).includes(" " + w) : T.includes(w);
+const wIn = (T, w) => hasW(T, w) || SYN.some(g => g.includes(w) && g.some(x => hasW(T, x)));
+function qScore(p, q) {
+  const W = normAr(q).split(/\s+/).filter(Boolean); if (!W.length) return 1;
+  const N = normAr([p.ar, p.en, p.line, brandOf(p)].join(" ")), Fe = normAr((p.f || []).join(" ") + " " + catLabel(p.cat)), D = normAr(p.d);
+  let s = 0; for (const w of W) { const v = wIn(N, w) ? 3 : wIn(Fe, w) ? 2 : wIn(D, w) ? 1 : 0; if (!v) return 0; s += v } return s;
+}
+const qMatch = (p, q) => qScore(p, q) > 0;
+const FINS = [["matt", "مطفي"], ["silk", "حريري"], ["semi", "نصف لامع"], ["gloss", "لامع"], ["tex", "ملمس ديكوري"]];
+function finOf(p) {
+  const t = normAr([p.ar, p.en, (p.f || []).join(" ")].join(" ")), F = new Set();
+  if (/سيمي|semi|نصف لامع/.test(t)) F.add("semi"); else if (/جلوس|gloss|لامع/.test(t)) F.add("gloss");
+  if (/مطفي|(^|[\s/])مط($|[\s/])|matt/.test(t)) F.add("matt");
+  if (/حريري|سيلك|silk/.test(t)) F.add("silk");
+  if (/ملمس|تكس|tex|زخرف|ستوكو|رخامي|شامواه|مخملي|ترافرتين|حجري|روماني|لؤلؤي|معدني/.test(t)) F.add("tex");
+  return F;
+}
+/* أرخص تكلفة لدهان متر مربع طبقة واحدة (من أوفر عبوة بيضا) */
+const m2Cost = p => { if (!(+p.cov > 0)) return null; const L = PK(p).filter(k => k.p != null && isWhite(k) && +k.s > 0); return L.length ? Math.min(...L.map(k => k.p / (k.s * p.cov))) : null };
+/* ---------- المقارنة (لحد 3 منتجات) ---------- */
+const CMP_K = "everest-cmp";
+let CMP = (store.get(CMP_K, []) || []).filter(id => byId(id)).slice(0, 3);
+const cmpBtn = p => `<button type="button" class="cmp-b ${CMP.includes(p.id) ? "on" : ""}" data-cmp="${esc(p.id)}" aria-pressed="${CMP.includes(p.id)}" title="قارن">⇄<span>قارن</span></button>`;
 const cardHTML = p => `
-      <article class="card" data-id="${p.id}">
+      <article class="card" data-id="${p.id}">${cmpBtn(p)}
         <a class="vis" href="${pageUrl(p)}">${p.best ? '<span class="tag">الأكثر طلباً</span>' : p.isNew ? '<span class="tag">جديد</span>' : ""}${thumb(p)}</a>
         <div class="body">
           <div class="line">${isJ(p) ? esc(p.line) : esc(brandOf(p)) + (p.line && p.line !== brandOf(p) ? " · " + esc(p.line) : "")}</div>
@@ -614,7 +642,7 @@ if ($("#bestSlider")) {
   sl.addEventListener("scroll", upd, {passive: true}); upd();
 }
 if ($("#grid")) {
-  let cat = "all", q = "", sort = "def";
+  let cat = "all", q = "", sort = "def", fin = "", tintOnly = false;
   /* بنعرض جزء من المنتجات وزرار «عرض المزيد» بدل قايمة طويلة */
   const PAGE = () => innerWidth < 700 ? 6 : 12; let shown = PAGE();
   window.everestSetCat = c => { cat = c; shown = innerWidth < 700 ? 6 : 12; renderCats(); renderGrid() };
@@ -626,16 +654,35 @@ if ($("#grid")) {
     return `<button class="cat ${c.id === cat ? "active" : ""}" data-c="${esc(c.id)}">${vis}<b>${esc(c.name)}</b><small>${num(n)} منتج</small></button>`;
   }).join("");
   const renderGrid = () => {
-    let list = P.filter(p => (cat === "all" || p.cat === cat) && (!q || (p.ar + p.en + p.line).toLowerCase().includes(q)));
+    const base = P.filter(p => (cat === "all" || p.cat === cat) && (!q || qMatch(p, q)));
+    let list = base.filter(p => (!fin || finOf(p).has(fin)) && (!tintOnly || tintable(p)));
+    renderChips(base);
+    if (q && sort === "def") list = list.map(p => [p, qScore(p, q)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    if (sort === "best") list = [...list].sort((a, b) => (b.best ? 1 : 0) - (a.best ? 1 : 0));
+    if (sort === "m2") list = [...list].sort((a, b) => (m2Cost(a) ?? Infinity) - (m2Cost(b) ?? Infinity));
     if (sort === "asc") list = [...list].sort((a, b) => (unitPrice(a) ?? Infinity) - (unitPrice(b) ?? Infinity));
     if (sort === "desc") list = [...list].sort((a, b) => (unitPrice(b) ?? -1) - (unitPrice(a) ?? -1));
     const more = list.length - shown;
     $("#grid").innerHTML = list.length ? list.slice(0, shown).map(cardHTML).join("") + (more > 0 ? `<div class="more-wrap"><button class="btn btn-ghost-dark more-btn" id="moreBtn" type="button">عرض المزيد <small>(${num(more)} منتج)</small></button></div>` : "") : `<div class="empty">لا توجد منتجات مطابقة. <a href="${wa("أبحث عن منتج: " + q)}" style="color:var(--accent)">اسألنا على واتساب</a></div>`;
   };
   $("#grid").addEventListener("click", e => { if (e.target.closest("#moreBtn")) { shown += PAGE(); renderGrid() } });
+  /* فلاتر التشطيب + «يتلوّن بسعر فوري» – بتظهر بس اللي ليها منتجات في القسم الحالي */
+  $("#grid").insertAdjacentHTML("beforebegin", `<div class="fchips" id="fChips" role="group" aria-label="فلترة المنتجات"></div>`);
+  function renderChips(base) {
+    const cnt = Object.fromEntries(FINS.map(([k]) => [k, base.filter(p => finOf(p).has(k)).length])), tn = base.filter(p => tintable(p)).length;
+    if (fin && !cnt[fin]) fin = "";
+    const B = FINS.filter(([k]) => cnt[k]).map(([k, n]) => `<button type="button" data-fin="${k}" class="${fin === k ? "on" : ""}">${n} <small>${num(cnt[k])}</small></button>`);
+    $("#fChips").innerHTML = B.length || tn ? `<span class="fl">التشطيب:</span><button type="button" data-fin="" class="${!fin ? "on" : ""}">الكل</button>${B.join("")}${tn ? `<button type="button" data-tint class="tint ${tintOnly ? "on" : ""}">🎨 يتلوّن بسعر فوري <small>${num(tn)}</small></button>` : ""}` : "";
+  }
+  $("#fChips").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.hasAttribute("data-tint")) tintOnly = !tintOnly; else fin = b.dataset.fin; resetShown(); renderGrid() });
+  { const so = $("#sort"); if (so && !so.querySelector('[value="best"]')) so.insertAdjacentHTML("beforeend", `<option value="best">الأكثر طلباً</option><option value="m2">الأوفر للمتر المربع</option>`) }
   const resetShown = () => { shown = PAGE() };
   $("#cats").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (!b) return; cat = b.dataset.c; resetShown(); renderCats(); renderGrid() });
-  let st; $("#q").addEventListener("input", e => { q = e.target.value.trim().toLowerCase(); resetShown(); renderGrid(); clearTimeout(st); st = setTimeout(() => q && track("search", {search_term: q}), 800) });
+  let st; $("#q").addEventListener("input", e => { q = e.target.value.trim().toLowerCase(); resetShown(); renderGrid(); clearTimeout(st); st = setTimeout(() => q && track("search", {search_term: q}), 800);
+    /* كتب كود لون؟ نوديه للاستوديو */
+    const cc = normAr(q).replace(/\s+/g, ""), col = /^\d{3,5}[a-z]?$/.test(cc) && colByCode(cc.toUpperCase());
+    let h = $("#qColHint"); if (!h) { $("#grid").insertAdjacentHTML("beforebegin", `<div class="qcol" id="qColHint" hidden></div>`); h = $("#qColHint") }
+    h.hidden = !col && !/^\d{3,5}$/.test(cc); h.innerHTML = col ? `<i style="background:${esc(col.h)}"></i> ده كود لون جوتن <b>${esc(col.n)} ${esc(col.c)}</b> – <a href="${BASE}studio.html?c=${encodeURIComponent(col.c)}">شوفه في استوديو الألوان واطلبه بسعره ←</a>` : /^\d{3,5}$/.test(cc) ? `🎨 بتدوّر على لون؟ <a href="${BASE}studio.html">دوّر بالكود في استوديو الألوان ←</a>` : "" });
   $("#sort").addEventListener("change", e => { sort = e.target.value; renderGrid() });
   if (S.priceNote) $("#shop .toolbar").insertAdjacentHTML("afterend", `<p class="muted" style="font-size:13px;margin:-14px 0 20px">ℹ️ ${esc(S.priceNote)}</p>`);
   $$("[data-goto-cat]").forEach(a => a.addEventListener("click", e => { if (!$("#shop")) return; e.preventDefault(); everestSetCat(a.dataset.gotoCat); $("#shop").scrollIntoView({behavior: "smooth"}) }));
@@ -715,8 +762,12 @@ function packsFor(qty, sizes) {
 /* أنسب تركيبة عبوات (اللون الأبيض/الأساسي وبنفس وحدة المنتج) */
 function packPlan(p, qty) {
   const L = PK(p).filter(k => isWhite(k) && k.u === p.u); if (!L.length) return null;
-  const plan = packsFor(qty, [...new Set(L.map(k => k.s))]);
-  return Object.entries(plan).map(([z, n]) => ({k: L.find(k => k.s === +z), n}));
+  const sizes = [...new Set(L.map(k => k.s))], pk = z => L.find(k => k.s === +z && k.p != null) || L.find(k => k.s === +z);
+  const toPlan = o => Object.entries(o).map(([z, n]) => ({k: pk(z), n}));
+  /* بنقارن التقسيمة العادية بعبوات من مقاس واحد، وبناخد الأرخص (مثلاً 5.7 لتر: عبوة 8 أرخص من 3 × 2.5) */
+  const C = [toPlan(packsFor(qty, sizes)), ...sizes.map(z => toPlan({[z]: Math.ceil(qty / z - 1e-9)}))];
+  const vol = pl => pl.reduce((a, x) => a + x.k.s * x.n, 0), cost = pl => pl.some(x => x.k.p == null) ? null : pl.reduce((a, x) => a + x.k.p * x.n, 0);
+  return C.sort((a, b) => { const ca = cost(a), cb = cost(b); if (ca != null && cb != null && ca !== cb) return ca - cb; if ((ca == null) !== (cb == null)) return ca == null ? 1 : -1; return vol(a) - vol(b) || a.length - b.length })[0];
 }
 const planTxt = plan => plan.slice().sort((a, b) => b.k.s - a.k.s).map(x => `${num(x.n)} × ${pkLabel(x.k)}`).join(" + ");
 const planCost = plan => plan.some(x => x.k.p == null) ? null : plan.reduce((a, x) => a + x.k.p * x.n, 0);
@@ -1133,6 +1184,106 @@ if (PD && $("#pdBuy")) {
   /* ?pack=8لتر: لينك جوجل شوبينج بيفتح على نفس العبوة وسعرها */
   { const qp = new URLSearchParams(location.search).get("pack"); if (qp && PK(PD).some(k => pkKey(k) === qp)) pickPack(PD, qp) }
   draw();
+}
+
+/* ---------- المقارنة: شريط تحت + جدول ---------- */
+{
+  const CATN = {interior: "دهانات داخلية", deco: "تأثيرات ديكورية", exterior: "دهانات خارجية", prep: "تأسيس ومعاجين", wood: "دهانات أخشاب", industrial: "دهانات صناعية"};
+  const saveC = () => { store.set(CMP_K, CMP); $$("[data-cmp]").forEach(b => { const on = CMP.includes(b.dataset.cmp); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on) }); bar() };
+  document.body.insertAdjacentHTML("beforeend", `<div class="cmpbar" id="cmpBar" hidden><div class="cmp-th" id="cmpTh"></div><button type="button" class="btn btn-primary btn-sm" id="cmpGo">قارن دلوقتي</button><button type="button" class="cmp-x" id="cmpClr" aria-label="امسح المقارنة">✕</button></div>`);
+  function bar() {
+    const b = $("#cmpBar"); b.hidden = !CMP.length;
+    $("#cmpTh").innerHTML = CMP.map(byId).filter(Boolean).map(p => `<span title="${esc(p.ar)}">${SRC(p) ? `<img src="${esc(SRC(p))}" alt="">` : `<i style="background:${esc(p.col || "#ccc")}"></i>`}</span>`).join("") + `<small>${CMP.length < 2 ? "اختار منتج كمان عشان تقارن" : num(CMP.length) + " منتجات"}</small>`;
+    $("#cmpGo").disabled = CMP.length < 2;
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-cmp]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+    const id = b.dataset.cmp;
+    if (CMP.includes(id)) CMP = CMP.filter(x => x !== id);
+    else { if (CMP.length >= 3) { toast("تقدر تقارن 3 منتجات بس – شيل واحد الأول"); return } CMP.push(id); if (CMP.length === 1) toast("اختار منتج تاني للمقارنة ⇄") }
+    saveC();
+  }, true);
+  $("#cmpClr").onclick = () => { CMP = []; saveC() };
+  $("#cmpGo").onclick = () => {
+    const L = CMP.map(byId).filter(Boolean); if (L.length < 2) return;
+    track("compare", {items: L.map(p => p.id).join(",")});
+    const yes = "✓", no = "—", row = (t, f) => `<tr><th>${t}</th>${L.map(p => `<td>${f(p)}</td>`).join("")}</tr>`;
+    const m = document.createElement("div"); m.className = "cmpmodal"; m.innerHTML = `<div class="cmpbox" role="dialog" aria-modal="true" aria-label="مقارنة المنتجات"><button type="button" class="aclose" data-x aria-label="إغلاق">✕</button><h3>مقارنة المنتجات</h3><div class="cmp-scroll"><table class="cmpt">
+      <tr><th></th>${L.map(p => `<td class="cmp-h"><a href="${pageUrl(p)}">${SRC(p) ? `<img src="${esc(SRC(p))}" alt="">` : canHTML(p.id)}<b>${esc(p.ar)}</b></a><small>${esc(p.en || "")}</small></td>`).join("")}</tr>
+      ${row("القسم", p => esc(CATN[p.cat] || catLabel(p.cat)))}
+      ${row("الماركة / الخط", p => esc(brandOf(p) + (p.line && p.line !== brandOf(p) ? " · " + p.line : "")))}
+      ${row("التشطيب", p => { const F = finOf(p); return FINS.filter(([k]) => F.has(k)).map(x => x[1]).join("، ") || no })}
+      ${row("المميزات", p => (p.f || []).map(esc).join("<br>") || no)}
+      ${row("التغطية للطبقة", p => +p.cov > 0 ? `${num(p.cov)} م² / ${esc(uName(p.u))}` : no)}
+      ${row("العبوات", p => PK(p).filter(k => isWhite(k)).map(pkLabel).join("، ") || no)}
+      ${row("يبدأ من", p => PLOCK() ? "🔒" : unitPrice(p) != null ? `${fmt(unitPrice(p))} / ${esc(uName(p.u))}` : "عند الطلب")}
+      ${row("تكلفة المتر (طبقة)", p => PLOCK() ? "🔒" : m2Cost(p) != null ? fmt(Math.max(1, m2Cost(p))) : no)}
+      ${row("ألوان جوتن", p => tintable(p) ? "✓ أي لون بسعر فوري" : canTint(p) ? "✓ بالمزج (السعر بيتأكد)" : no)}
+      <tr><th></th>${L.map(p => `<td><button type="button" class="btn btn-primary btn-sm" data-cadd="${esc(p.id)}">${hasPrice(p) ? "أضف للسلة" : "اطلب السعر"}</button></td>`).join("")}</tr>
+    </table></div></div>`;
+    document.body.appendChild(m); document.body.style.overflow = "hidden";
+    const close = () => { m.remove(); document.body.style.overflow = "" };
+    m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-x]")) return close(); const a = e.target.closest("[data-cadd]"); if (a) { const p = byId(a.dataset.cadd); close(); addSel(p) } });
+    document.addEventListener("keydown", function k(e) { if (e.key === "Escape") { close(); document.removeEventListener("keydown", k) } });
+    void yes;
+  };
+  bar();
+}
+
+/* ---------- صفحة المنتج: المواصفات، محتاج كام؟، طريقة الاستخدام، هتحتاج معاه، منتجات مشابهة، شفتها قريب ---------- */
+if (PD && $(".pd") && !$("#pdx")) {
+  const SEEN_K = "everest-seen", seen = (store.get(SEEN_K, []) || []).filter(id => id !== PD.id && byId(id));
+  store.set(SEEN_K, [PD.id, ...seen].slice(0, 10));
+  const isPrep = PD.cat === "prep", c0 = isPrep ? 1 : 2;
+  const HOW = {
+    interior: ["نضّف الحيطة من التراب والدهون وسيبها تنشف كويس.", "عالج الشروخ والعيوب بالمعجون، وبعد ما ينشف صنفر لحد ما السطح يبقى ناعم.", "اعمل طبقة برايمر عشان الدهان يمسك ويوفّر في الكمية.", "اطلي طبقتين بالرولة أو الفرشاة، وسيب كل طبقة تنشف قبل اللي بعدها (الوقت في المواصفات الفنية)."],
+    exterior: ["اغسل الواجهة ونضّفها من التراب والطحالب والأجزاء الضعيفة.", "عالج الشروخ (كراك فيكس) وسيب المحارة الجديدة تنشف تماماً.", "طبقة برايمر مقاوم للقلوية.", "طبقتين من الدهان، وتجنّب الدهان وقت المطر أو الشمس الحامية أو الهوا الشديد."],
+    deco: ["جهّز الحيطة كويس: معجون وصنفرة وبرايمر.", "اطلي الطبقة الأساسية المناسبة للتأثير.", "نفّذ التأثير بالأدوات الخاصة بيه (مسطرين / فرشاة / إسفنجة) حسب النظام.", "التأثيرات الديكورية محتاجة إيد خبيرة – نقدر نرشحلك فني معتمد."],
+    prep: ["نضّف السطح من التراب والدهون.", "طبّق المنتج بالكمية المناسبة لحالة السطح.", "سيبه ينشف تماماً وصنفر لو محتاج.", "كمّل بعدها بالدهان النهائي."],
+    wood: ["صنفر الخشب في اتجاه الألياف ونضّف التراب.", "اطلي طبقة رقيقة في اتجاه الألياف.", "صنفرة خفيفة بين الطبقات.", "طبقتين أو تلاتة حسب الحماية المطلوبة."],
+    industrial: ["نضّف السطح من الزيوت والصدأ (صنفرة / تنظيف ميكانيكي).", "طبقة برايمر مناسب للمعدن أو الأرضية.", "طبّق المنتج حسب ورقة البيانات الفنية.", "التزم بوقت المعالجة قبل الاستخدام."]
+  }[PD.cat];
+  const XS = {interior: ["emulsion-primer", "pva-primer", "putty", "jotun-stucco", "jotun-prefix"], deco: ["emulsion-primer", "pva-primer", "putty", "jotun-stucco"], exterior: ["js-alkali-primer", "block-filler", "crack-fix", "penetrating-sealer"], industrial: ["barrier"], prep: []}[PD.cat] || [];
+  const ok = p => p && p.active !== false && p.id !== PD.id;
+  const need = [...new Set([...XS, ...(Array.isArray(S.suggest) ? S.suggest : [])])].map(byId).filter(ok).slice(0, 4);
+  const sim = P.filter(p => ok(p) && p.cat === PD.cat && !need.includes(p)).sort((a, b) => (b.line === PD.line) - (a.line === PD.line) || (b.best ? 1 : 0) - (a.best ? 1 : 0)).slice(0, 4);
+  const recent = seen.map(byId).filter(p => ok(p) && p.active !== false).slice(0, 4);
+  const F = finOf(PD), whites = PK(PD).filter(k => isWhite(k));
+  const spec = [
+    ["القسم", catLabel(PD.cat)], ["الماركة / الخط", brandOf(PD) + (PD.line && PD.line !== brandOf(PD) ? " · " + PD.line : "")],
+    ["التشطيب", FINS.filter(([k]) => F.has(k)).map(x => x[1]).join("، ")],
+    ["التغطية", +PD.cov > 0 ? `حوالي ${num(PD.cov)} م² لكل ${uName(PD.u)} للطبقة` : ""],
+    ["الطبقات المقترحة", HOW ? (isPrep ? "طبقة واحدة" : "طبقتين") : ""],
+    ["العبوات", whites.map(pkLabel).join("، ")],
+    ["الألوان", tintable(PD) ? "أبيض + أي لون من كتالوج جوتن بسعر فوري" : canTint(PD) ? "أبيض + أي لون بالمزج (السعر بيتأكد)" : ""]
+  ].filter(r => r[1]);
+  const box = (t, h) => `<div class="pdx-box"><h3>${t}</h3>${h}</div>`;
+  const row = (t, L) => L.length ? `<div class="pdx-sec"><h3>${t}</h3><div class="products pdx-row">${L.map(cardHTML).join("")}</div></div>` : "";
+  const calcOn = +PD.cov > 0 && whites.length;
+  $(".pd").insertAdjacentHTML("afterend", `<section class="pdx" id="pdx">
+    ${canTint(PD) ? `<a class="pdx-studio" href="${BASE}studio.html"><span>🎨</span><div><b>محتار في اللون؟</b><small>شوف الألوان اللي بتليق على بعض وجرّبها على صورة أوضتك في استوديو الألوان</small></div><i>←</i></a>` : ""}
+    <div class="pdx-grid">
+      ${calcOn ? box("🧮 محتاج كام؟", `<div class="pdx-calc"><label>مساحة الحيطان (م²)<input id="xA" type="number" min="1" step="1" value="30" inputmode="decimal"></label><label>الطبقات<select id="xC">${[1, 2, 3].map(n => `<option value="${n}"${n === c0 ? " selected" : ""}>${num(n)}</option>`).join("")}</select></label></div>
+        <small class="muted">مش عارف المساحة؟ (الطول + العرض) × 2 × الارتفاع. <a class="ulink" href="${BASE}#calc">الحاسبة الكاملة ←</a></small>
+        <div class="pdx-res" id="xR"></div><button type="button" class="btn btn-primary btn-sm" id="xAdd">أضف الكمية دي للسلة</button>`) : ""}
+      ${spec.length ? box("📋 المواصفات", `<table class="pdx-spec">${spec.map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join("")}</table>${PD.url ? `<a class="ulink" style="font-size:14px" href="${J + PD.url}" target="_blank" rel="noopener">ورقة البيانات الفنية على موقع جوتن ↗</a>` : ""}`) : ""}
+      ${HOW ? box("🖌️ طريقة الاستخدام", `<ol class="pdx-how">${HOW.map(x => `<li>${x}</li>`).join("")}</ol><small class="muted">محتاج حد ينفّذ؟ <a class="ulink" href="${BASE}#contact">احجز معاينة</a></small>`) : ""}
+    </div>
+    ${row("🧰 هتحتاج معاه", need)}${row("منتجات مشابهة", sim)}${row("شفتها قريب", recent)}
+  </section>`);
+  if (calcOn) {
+    let last = null;
+    const calc = () => {
+      const a = Math.max(0, +$("#xA").value || 0), c = +$("#xC").value || c0, qty = +(a * c / PD.cov * 1.05).toFixed(1), plan = qty > 0 ? packPlan(PD, qty) : null;
+      const col = colorOn[PD.id] && canTint(PD), cost = plan ? planCost(plan) : null; last = {plan, col};
+      $("#xR").innerHTML = !qty ? "اكتب المساحة" : `<b>${num(qty)} ${esc(uName(PD.u))}</b>${plan ? ` = ${planTxt(plan)}` : ""}<small>${PLOCK() ? "🔒 سجّل وشوف التكلفة" : col ? "🎨 السعر النهائي بيظهر لما تكتب كود اللون في السلة" : cost != null ? "التكلفة التقريبية: " + fmt(cost) : "السعر عند الطلب"}</small>`;
+      $("#xAdd").disabled = !plan;
+    };
+    $("#xA").addEventListener("input", calc); $("#xC").addEventListener("change", calc);
+    $("#pdSizes") && $("#pdSizes").addEventListener("click", () => setTimeout(calc, 0));
+    $("#xAdd").onclick = () => { if (!last || !last.plan) return; last.plan.forEach(x => addToCart(PD.id + "|" + pkKey(x.k) + (last.col ? CSUF : ""), x.n, true)); track("pd_calc_add", {item: PD.id}); window.everestOpenCart && everestOpenCart(); if (last.col) focusCode() };
+    calc();
+  }
 }
 
 /* ---------- تصميم وتطوير: داش تكنولوجي (في آخر الفوتر في كل الصفحات) ---------- */
