@@ -179,10 +179,19 @@ if (S.fbPixelId) {
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
   fbq("init", S.fbPixelId); fbq("track", "PageView");
 }
-const EV = {add_to_cart: "AddToCart", begin_checkout: "InitiateCheckout", generate_lead: "Lead", view_item: "ViewContent", search: "Search"};
-function track(ev, params = {}) {
-  try { if (window.gtag) gtag("event", ev, params); if (window.fbq) fbq("track", EV[ev] || ev, params); } catch (e) {}
+const EV = {add_to_cart: "AddToCart", begin_checkout: "InitiateCheckout", generate_lead: "Lead", view_item: "ViewContent", search: "Search", purchase: "Purchase", sign_up: "CompleteRegistration"};
+/* فيسبوك بيفهم المنتجات بصيغة content_ids / contents (مش items بتاعة جوجل) */
+function fbP(p) {
+  const o = {}; if (p.value != null) o.value = +p.value || 0; if (p.currency) o.currency = p.currency;
+  const I = Array.isArray(p.items) ? p.items.filter(i => i && i.item_id) : [];
+  if (I.length) { o.content_ids = I.map(i => String(i.item_id)); o.contents = I.map(i => ({id: String(i.item_id), quantity: +i.quantity || 1})); o.content_type = "product"; o.num_items = I.reduce((a, i) => a + (+i.quantity || 1), 0) }
+  if (p.search_term) o.search_string = p.search_term; if (p.lead_type) o.content_category = p.lead_type;
+  return o;
 }
+function track(ev, params = {}) {
+  try { if (window.gtag) gtag("event", ev, params); if (window.fbq) EV[ev] ? fbq("track", EV[ev], fbP(params)) : fbq("trackCustom", ev, params); } catch (e) {}
+}
+const gaItems = L => L.filter(l => l.p).map(l => ({item_id: l.p.id, item_name: l.p.en || l.p.ar, quantity: l.n, price: l.sum != null ? Math.round(l.sum / l.n) : undefined}));
 
 /* ---------- عام ---------- */
 let tt; function toast(t, act) { const el = $("#toast"); if (!el) return; el.textContent = t;
@@ -506,7 +515,7 @@ if ($("#items")) {
       window.open(wa(m2), "_blank"); const h = $("#checkoutHint"); if (h) h.textContent = "⏳ الطلب أونلاين متوقف مؤقتاً – كمّل طلبك على واتساب وهنرد عليك."; return;
     }
     const msg = `طلب جديد من متجر إفرست 🛒\nرقم الطلب: ${no}\n\n${lines.join("\n")}\n\nالمجموع: ${fmt(T.sub)}${DISC() ? `\nخصم ${DISC().label}${DISC().code ? ` (${DISC().code})` : ""}: − ${fmt(T.d)}` : ""}${dlvTxt ? "\n" + dlvTxt : ""}\nالإجمالي التقريبي: ${fmt(T.tot + FEE)}${T.unknown ? " + منتجات سعرها عند التأكيد" : ""}${color ? `\nكود اللون: ${color}` : ""}\n${payTxt}\n\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${addr || "-"}`;
-    track("begin_checkout", {currency: "EGP", value: T.tot, coupon: disc ? disc.code : undefined, payment_type: method});
+    track("begin_checkout", {currency: "EGP", value: T.tot + FEE, coupon: disc ? disc.code : undefined, payment_type: method, items: gaItems(T.L)});
     sending = true; $("#checkout").disabled = true; $("#checkout").textContent = "جاري إرسال الطلب…";
     const saved = await logEvent("order", {name, phone, area: [F && F.fee != null && !F.pick ? ZONE : "", addr].filter(Boolean).join(" – "), total: T.tot + FEE,
       details: `رقم الطلب: ${no}\n${lines.join("\n")}` + (dlvTxt ? "\n" + dlvTxt : "") + (window.everestRef && everestRef() ? `\nرقم الداعم: ${everestRef()}` : "") + (DISC() ? `\n${DISC().code ? "كود خصم: " + DISC().code : DISC().label} (${DISC().percent}٪)` : "") + (color ? `\nكود اللون: ${color}` : "") + `\n${payTxt}`,
@@ -515,6 +524,8 @@ if ($("#items")) {
     /* لو الطلب ما اتسجلش: مانقولش "تم الاستلام" ومانطلبش فلوس، والسلة بتفضل زي ما هي */
     if (!saved) { renderCart(); toast("الطلب ما اتسجلش – ابعته لينا على واتساب"); const h = $("#checkoutHint"); if (h) h.innerHTML = `⚠ الطلب ما اتسجلش. <a class="os-link" href="${wa(msg)}" target="_blank" rel="noopener">ابعته على واتساب</a> واستنى ردنا قبل أي تحويل.`; return }
     store.set("everest-last-order", {no, phone});
+    /* الطلب اتسجّل: «شراء» لجوجل وفيسبوك (عشان الإعلانات تتعلم مين بيشتري) */
+    track("purchase", {transaction_id: no, currency: "EGP", value: T.tot + FEE, shipping: FEE, coupon: disc ? disc.code : undefined, items: gaItems(T.L)});
     showSuccess({no, due, method, mode: T.mode, msg});
     cart = {}; disc = null; REFD = null; refKey = ""; $("#codeIn").value = ""; save(); renderCart();
   };
@@ -1367,6 +1378,7 @@ if (SB && !preview) SB.select("site_data", "select=value&key=eq.ticker").then(r 
     const isNew = !ok();
     ME = {name, email, type, phone, area, x: X, docs, source: g("source"), interests: f.getAll("interests"), offers: f.get("offers") === "on", since: (ME && ME.since) || new Date().toISOString()};
     if (X.sponsor) ME.ref = X.sponsor; else if (X.ref_phone) ME.ref = X.ref_phone;
+    if (isNew) track("sign_up", {method: type});
     store.set(CK, ME); store.set(SEEN, Date.now()); try { localStorage.removeItem(VK) } catch (x) {}
     const xl = XF[type].filter(([k, , kind]) => kind !== "file" && X[k]).map(([k, label]) => `${label}: ${X[k]}`);
     logEvent("signup", {name, phone, area, details: [
