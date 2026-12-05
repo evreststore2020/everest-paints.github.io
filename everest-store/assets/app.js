@@ -53,7 +53,9 @@ if (MT && MT.mode === "full" && !preview) {
 }
 /* ---------- 🔒 إخفاء الأسعار عن غير المسجّلين (مفتاح من اللوحة) ---------- */
 const regd = () => { const c = store.get("everest-customer", null); return !!(c && c.name && c.email && c.type && c.phone && c.area) };
-const PLOCK = () => S.hidePrices === true && !preview && !regd();
+/* لينك جوجل شوبينج (صفحة منتج فيها ?pack=) لازم يظهر فيه السعر حتى لو «إخفاء الأسعار» شغّال – شرط جوجل */
+const FEEDV = /\/(product\.html|p\/[^/]+\.html)$/.test(location.pathname) && new URLSearchParams(location.search).has("pack");
+const PLOCK = () => S.hidePrices === true && !preview && !regd() && !FEEDV;
 const plockTxt = () => { const w = S.welcome || {}; return "🔒 سجّل وشوف السعر" + (w.on && w.code && +w.pct > 0 ? ` – وخد خصم ${num(w.pct)}٪` : "") };
 if (PLOCK()) document.documentElement.classList.add("price-lock");
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-plock]"); if (b) { e.preventDefault(); e.stopPropagation(); window.everestLogin && window.everestLogin() } }, true);
@@ -1121,6 +1123,8 @@ if (PD && $("#pdBuy")) {
   $("#pdSizes").addEventListener("click", e => { const b = e.target.closest("[data-pack]"), c = e.target.closest("[data-color]"); if (b) pickPack(PD, b.dataset.pack); else if (c) pickColor(PD, c.dataset.color === "1"); else return; draw() });
   $("#pdAdd").onclick = () => { addToCart(PD.id + "|" + keyOf(PD), 1, true); window.everestOpenCart && everestOpenCart(); focusCode() };
   $("#pdAsk").href = wa(`مرحباً، أستفسر عن ${PD.ar} (${PD.en})`);
+  /* ?pack=8لتر: لينك جوجل شوبينج بيفتح على نفس العبوة وسعرها */
+  { const qp = new URLSearchParams(location.search).get("pack"); if (qp && PK(PD).some(k => pkKey(k) === qp)) pickPack(PD, qp) }
   draw();
 }
 
