@@ -282,7 +282,7 @@ const FAMS = [
 ];
 const famName = id => (FAMS.find(f => f.id === id) || {}).n || "";
 let COLS = [];
-if ($("#swatches") || $("#palette") || Object.keys(store.get("everest-cart-v2", {})).some(k => k.startsWith("sample|"))) { try { COLS = await fetch(BASE + "data/colours.json").then(r => r.json()) } catch (e) {} }
+if ($("#swatches") || $("#palette") || document.body.dataset.studio || Object.keys(store.get("everest-cart-v2", {})).some(k => k.startsWith("sample|"))) { try { COLS = await fetch(BASE + "data/colours.json").then(r => r.json()) } catch (e) {} }
 const colByCode = c => COLS.find(x => x.c === c);
 
 /* ---------- السلة ---------- */
@@ -656,7 +656,7 @@ if ($("#swatches") && COLS.length) {
   $("#colCount").textContent = num(COLS.length);
   $("#fam").innerHTML = FAMS.map(f => `<button data-f="${f.id}" class="${f.id === fam ? "on" : ""}"><i style="background:${f.c}"></i>${f.n}</button>`).join("");
   const filtered = () => COLS.filter(c => (fam === "all" || c.f === fam) && (!cq || c.c.includes(cq) || c.n.toLowerCase().includes(cq)));
-  const detail = c => { current = c; $("#cdBig").style.background = c.h; $("#cdName").textContent = c.n; $("#cdCode").textContent = "كود جوتن: " + c.c; $("#cdFam").textContent = famName(c.f); $$(".sw-card").forEach(x => x.classList.toggle("on", x.dataset.c === c.c)) };
+  const detail = c => { current = c; $("#cdBig").style.background = c.h; $("#cdName").textContent = c.n; $("#cdCode").textContent = "كود جوتن: " + c.c; $("#cdFam").textContent = famName(c.f); $$(".sw-card").forEach(x => x.classList.toggle("on", x.dataset.c === c.c)); if ($("#cdStudio")) $("#cdStudio").href = "studio.html?c=" + encodeURIComponent(c.c) };
   const render = () => {
     const list = filtered();
     $("#swatches").innerHTML = list.slice(0, limit).map(c => `<button class="sw-card ${current && current.c === c.c ? "on" : ""}" data-c="${c.c}"><i style="background:${c.h}"></i><span><b>${c.c}</b><small>${esc(c.n)}</small></span></button>`).join("") || `<div class="empty">لا توجد ألوان مطابقة</div>`;
@@ -696,6 +696,13 @@ if ($("#palette")) {
   $("#target").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; target = b.dataset.v; $$("#target button").forEach(x => x.classList.toggle("on", x === b)); renderViz() });
   $("#vizWa").addEventListener("click", () => { track("generate_lead", {lead_type: "colour_combo"}); logEvent("colour_combo", {details: `الجدران: ${picks.wall.n} ${picks.wall.c}\nالحائط المميز: ${picks.accentWall.n} ${picks.accentWall.c}`}) });
   renderViz();
+}
+
+/* ---------- استوديو الألوان (studio.html + assets/studio.js) ----------
+   بنشارك البيانات والأدوات اللي الاستوديو محتاجها من غير ما نكررها */
+if (document.body.dataset.studio) {
+  window.EVEREST_STUDIO = {COLS, FAMS, P, byId, PK, pkKey, CSUF, isWhite, canTint, tintable, tintUnit, normCode, fmt, num, esc, wa, track, logEvent, toast, addToCart, PLOCK, focusCode, S, BASE, IMG, SRC};
+  document.dispatchEvent(new Event("everest-studio"));
 }
 
 /* ---------- الحاسبة ---------- */

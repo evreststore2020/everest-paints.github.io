@@ -464,6 +464,7 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);margin-top:40px;pa
 .fab:hover{transform:scale(1.08)}
 .toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,90px);background:var(--ink);color:#fff;padding:12px 22px;transition:transform .4s var(--ease);z-index:100}
 .toast.on{transform:translate(-50%,0)}
+.toast:not(.on){opacity:0;pointer-events:none;transition:transform .4s var(--ease),opacity 0s .4s}
 
 /* ============ صفحة المنتج ============ */
 .crumbs{font-size:13px;color:var(--muted);padding:22px 0}
