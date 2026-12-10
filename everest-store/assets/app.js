@@ -22,13 +22,14 @@ if (EN) {
   } catch (e) { console.warn("English:", e) }
   requestAnimationFrame(unhide);
 }
-/* زرار تغيير اللغة جنب السلة (في كل الصفحات) */
+/* زرار تغيير اللغة: جنب السلة + جوه القايمة (في كل الصفحات) */
 (() => {
-  const box = document.querySelector(".nav-icons"); if (!box) return;
-  const b = document.createElement("button"); b.type = "button"; b.className = "lang-sw"; b.setAttribute("data-noi18n", "");
-  b.lang = EN ? "ar" : "en"; b.textContent = EN ? "عربي" : "EN"; b.title = EN ? "النسخة العربي" : "English version"; b.setAttribute("aria-label", b.title);
-  b.onclick = () => { store.set("everest-lang", EN ? "ar" : "en"); const u = new URL(location.href); u.searchParams.delete("lang"); location.href = u.href };
-  box.insertBefore(b, box.querySelector(".cart-btn") || box.firstChild);
+  const go = () => { store.set("everest-lang", EN ? "ar" : "en"); const u = new URL(location.href); u.searchParams.delete("lang"); location.href = u.href };
+  const mk = (cls, txt) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.setAttribute("data-noi18n", ""); b.lang = EN ? "ar" : "en"; b.innerHTML = `<span aria-hidden="true">🌐</span> ${txt}`; b.title = EN ? "اعرض الموقع بالعربي" : "View the site in English"; b.setAttribute("aria-label", b.title); b.onclick = go; return b };
+  const box = document.querySelector(".nav-icons");
+  if (box) box.insertBefore(mk("lang-sw", EN ? "عربي" : "EN"), box.querySelector(".cart-btn") || box.firstChild);
+  const nav = document.getElementById("nav");
+  if (nav) nav.insertBefore(mk("lang-sw lang-nav", EN ? "اعرض الموقع بالعربي" : "English version"), nav.firstChild);
 })();
 /* لو الزائر لسه ما سجّلش: المتجر بيبان مقفول من أول لحظة لحد ما شاشة التسجيل تظهر */
 /* التصفح حر من أول لحظة (التسجيل اختياري من زرار «تسجيل الدخول») */

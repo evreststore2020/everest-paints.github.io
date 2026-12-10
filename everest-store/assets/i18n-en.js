@@ -27,7 +27,8 @@
     [new RegExp(NUM + "(?:صورة|صور)(?![\\u0621-\\u064A])", "g"), "$1 photos"],
     [new RegExp(NUM + "(?:عبوة|عبوات)(?![\\u0621-\\u064A])", "g"), "$1 packs"],
     [new RegExp(NUM + "(?:لتر)(?![\\u0621-\\u064A])", "g"), "$1 L"],
-    [new RegExp(NUM + "(?:طبقة|طبقات)(?![\\u0621-\\u064A])", "g"), "$1 coats"]
+    [new RegExp(NUM + "(?:طبقة|طبقات)(?![\\u0621-\\u064A])", "g"), "$1 coats"],
+    [/(^|\s)أهلاً(?=\s)/g, "$1Hi"]
   ];
   function tr(s) {
     if (!s || !AR.test(s)) return s;
