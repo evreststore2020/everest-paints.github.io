@@ -1056,3 +1056,53 @@ html.price-lock .paytag{display:none}
   .pdx-row .card .en,.pdx-row .card .feats,.pdx-row .card .links{display:none}
   .fchips{margin-top:-6px}
 }
+
+/* ---------- 🤖 مساعد إفرست الذكي ---------- */
+.aib{position:fixed;bottom:90px;right:22px;z-index:61;display:flex;align-items:center;gap:6px;height:48px;padding:0 16px 0 12px;border:0;border-radius:24px;background:var(--jotun-blue,#003087);color:#fff;font:inherit;font-weight:700;box-shadow:0 8px 22px rgba(0,48,135,.35);cursor:pointer;transition:transform .2s}
+.aib span{font-size:22px;line-height:1}.aib:hover{transform:translateY(-2px)}.aib.on b{display:none}
+.aip{position:fixed;bottom:148px;right:22px;z-index:95;width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 170px));display:flex;flex-direction:column;background:#fff;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.25);overflow:hidden;animation:wnIn .25s ease}
+.aip[hidden]{display:none!important}
+.aip-h{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--jotun-blue,#003087);color:#fff}
+.aip-h div{flex:1;min-width:0;display:flex;flex-direction:column}.aip-h small{opacity:.8;font-size:11.5px}
+.aip-av{font-size:26px}.aip-h button{background:rgba(255,255,255,.15);border:0;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:15px}
+.aip-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f6f7f9}
+.aim{max-width:88%;padding:10px 12px;border-radius:14px;line-height:1.7;font-size:14.5px;word-wrap:break-word}
+.aim.bot{align-self:flex-start;background:#fff;border:1px solid #e4e6ea;border-start-start-radius:4px}
+.aim.me{align-self:flex-end;background:var(--jotun-blue,#003087);color:#fff;border-start-end-radius:4px}
+.aia-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.aia{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:16px;background:#eef3fb;color:var(--jotun-blue,#003087);font-size:13px;font-weight:700;text-decoration:none;border:1px solid #d6e1f3}
+.aia:hover{background:#dde8f8}.aia.wa{background:#e8f9ee;color:#128c4a;border-color:#c6efd5}
+.aia i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.15);display:inline-block}
+.aisug{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.aisug button{background:#fff;border:1px dashed var(--jotun-blue,#003087);color:var(--jotun-blue,#003087);border-radius:16px;padding:7px 12px;font:inherit;font-size:13.5px;cursor:pointer;text-align:start}
+.aity{display:flex;gap:4px;padding:14px}.aity i{width:7px;height:7px;border-radius:50%;background:#9aa3b2;animation:aiDot 1s infinite}.aity i:nth-child(2){animation-delay:.15s}.aity i:nth-child(3){animation-delay:.3s}
+@keyframes aiDot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
+.aip-f{display:flex;gap:8px;padding:10px;border-top:1px solid #e4e6ea;background:#fff}
+.aip-f input{flex:1;min-width:0;border:1px solid #d5d9e0;border-radius:22px;padding:10px 14px;font:inherit;font-size:15px}
+.aip-f .btn{border-radius:50%;width:44px;height:44px;padding:0;display:grid;place-items:center}
+@media(max-width:640px){.aib{bottom:84px;right:16px;height:46px}.aib b{display:none}.aib{padding:0 12px}.aip{right:8px;left:8px;width:auto;bottom:140px;height:calc(100vh - 160px)}}
+@media print{.aib,.aip{display:none!important}}body:has(#cmpBar:not([hidden])) .aib{bottom:200px}
+.aiq{display:flex;gap:6px;padding:8px 10px 0;background:#fff;border-top:1px solid #e4e6ea;overflow-x:auto;scrollbar-width:none}.aiq::-webkit-scrollbar{display:none}.aiq>*{flex:none;background:#f1f4f9;border:1px solid #dfe5ef;color:var(--jotun-blue,#003087);border-radius:16px;padding:6px 11px;font:inherit;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer;white-space:nowrap}.aiq>*:hover{background:#e3ebf7}.aip-f{border-top:0}
+
+/* ---------- 🖼️ المعرض: أماكن + قبل وبعد + الألوان ---------- */
+.proj figure{cursor:pointer;margin:0}
+.proj figure:focus-visible{outline:3px solid var(--jotun-blue,#003087);outline-offset:2px}
+.pj-ba{position:absolute;top:12px;inset-inline-start:12px;background:rgba(255,255,255,.92);color:var(--ink);font-size:12px;font-weight:700;padding:4px 10px;border-radius:14px}
+.pj-dots{display:flex;gap:4px;margin-top:6px}.pj-dots i{width:16px;height:16px;border-radius:50%;border:2px solid #fff;background:#ccc;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.pjmodal .pbox h3{margin:14px 0 4px}
+.pj-big{width:100%;max-height:60vh;object-fit:cover;display:block}
+.pj-cmp{position:relative;overflow:hidden;aspect-ratio:4/3;max-height:60vh;width:100%;user-select:none;background:#eee}
+.pj-cmp>img,.pj-bf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pj-bf{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.pj-h{position:absolute;top:0;bottom:0;left:var(--x);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.4);pointer-events:none}
+.pj-h::after{content:"↔";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.pj-l,.pj-r{position:absolute;top:10px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:3px 10px;border-radius:12px}.pj-l{left:10px}.pj-r{right:10px}
+.pj-cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.pjmodal .aia-row{margin-top:0}
+/* ---------- 📅 الحجز: صور المكان + رقم الحجز ---------- */
+.bk-ph{margin-top:16px;display:grid;gap:8px}.bk-ph label{font-weight:700;color:var(--navy,#0b2a4a)}.bk-ph small{font-weight:400;color:#6b7280}
+.bk-ph input[type=file]{font:inherit;font-size:14px;max-width:100%}
+.bk-thumbs{display:flex;gap:8px;flex-wrap:wrap}.bk-thumbs img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.bk-ok{font-size:44px;text-align:center;line-height:1}.bkdone h3{text-align:center}.bkdone .rvbox>p{text-align:center;margin:0}
+.bk-no{font-size:26px;font-weight:800;letter-spacing:2px;text-align:center;background:#f1f4f9;border:2px dashed var(--jotun-blue,#003087);color:var(--jotun-blue,#003087);padding:10px;user-select:all}
+.askpro .rvbox input,.askpro .rvbox select{width:100%;border:1px solid var(--line);padding:10px 12px;font:inherit;font-size:15px;background:#fff}

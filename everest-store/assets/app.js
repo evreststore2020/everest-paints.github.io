@@ -853,17 +853,55 @@ if ($("#pkgs")) {
   render();
 }
 
-/* ---------- أعمالنا ---------- */
+/* ---------- أعمالنا: معرض بالأماكن + قبل وبعد + الألوان والمنتجات المستخدمة + «اعمل زيّه» ---------- */
 if ($("#proj")) {
-  const PR = [["2029685","شقة سكنية فاخرة","المعادي","سكني"],["6538933","غرفة معيشة عصرية","التجمع","سكني"],["36284862","واجهة مبنى تجاري","مدينة نصر","تجاري"],["7746462","غرفة نوم أنيقة","الزمالك","سكني"],["34909557","صالة عرض","الشيخ زايد","تجاري"],["38800602","استوديو حديث","المعادي","سكني"]];
+  const okU = u => /^https:\/\/[^\s"'<>]+$/.test(String(u || ""));
+  const ROOMS = {living: "صالة وريسبشن", bedroom: "أوض نوم", kids: "أوض أطفال", kitchen: "مطابخ وحمامات", office: "مكاتب", exterior: "واجهات", commercial: "محلات وتجاري"};
+  const PR = [["2029685","شقة سكنية فاخرة","المعادي","سكني","living"],["6538933","غرفة معيشة عصرية","التجمع","سكني","living"],["36284862","واجهة مبنى تجاري","مدينة نصر","تجاري","exterior"],["7746462","غرفة نوم أنيقة","الزمالك","سكني","bedroom"],["34909557","صالة عرض","الشيخ زايد","تجاري","commercial"],["38800602","استوديو حديث","المعادي","سكني","living"]];
   /* لو فيه صور حقيقية مرفوعة من اللوحة (settings.projects) بتظهر هي بس، غير كده صور توضيحية */
-  const REAL = (Array.isArray(S.projects) ? S.projects : []).filter(x => x && x.active !== false && /^https:\/\/[^\s"'<>]+$/.test(String(x.src || "")));
-  const L = REAL.length ? REAL.map(x => [x.src, String(x.title || ""), String(x.area || ""), String(x.kind || "")])
-    : PR.map(p => [`https://images.pexels.com/photos/${p[0]}/pexels-photo-${p[0]}.jpeg?auto=compress&cs=tinysrgb&h=600&w=800`, p[1], p[2], p[3]]);
-  const fig = p => `<figure><img loading="lazy" src="${esc(p[0])}" alt="${esc([p[1], p[2]].filter(Boolean).join(" - ") || "من أعمال إفرست")}"><figcaption>${p[3] ? `<small>${esc(p[3])}</small>` : ""}<div><b>${esc(p[1])}</b>${p[2] ? " – " + esc(p[2]) : ""}</div>${p[4] ? `<a class="proj-by" href="#pro-${esc(p[5])}">تنفيذ: ${esc(p[4])} ←</a>` : ""}</figcaption></figure>`;
-  $("#proj").innerHTML = L.map(fig).join("");
+  const codesOf = s => [...new Set(String(s || "").split(/[\s,،]+/).map(c => c.trim()).filter(c => /^[0-9A-Za-z-]{2,8}$/.test(c)))].slice(0, 8);
+  const REAL = (Array.isArray(S.projects) ? S.projects : []).filter(x => x && x.active !== false && okU(x.src)).map(x => ({src: x.src, title: String(x.title || ""), area: String(x.area || ""), kind: String(x.kind || ""), room: ROOMS[x.room] ? x.room : "", before: okU(x.before) ? x.before : "", cols: codesOf(x.colours), prods: String(x.products || "").split(/[\s,،]+/).map(byId).filter(p => p && p.active !== false).slice(0, 4), desc: String(x.desc || "").slice(0, 300)}));
+  const DEMO = PR.map(p => ({src: `https://images.pexels.com/photos/${p[0]}/pexels-photo-${p[0]}.jpeg?auto=compress&cs=tinysrgb&h=600&w=800`, title: p[1], area: p[2], kind: p[3], room: p[4], before: "", cols: [], prods: [], desc: "", demo: true}));
+  let ALL = REAL.length ? REAL : DEMO, room = "";
+  const cmap = () => (COLS || []).reduce((m, c) => (m[normCode(c.c)] = c, m), {});
+  const fig = (p, i) => `<figure data-pj="${i}" tabindex="0" role="button" aria-label="${esc(p.title || "مشروع")}"><img loading="lazy" src="${esc(p.src)}" alt="${esc([p.title, p.area].filter(Boolean).join(" - ") || "من أعمال إفرست")}">${p.before ? `<span class="pj-ba">قبل ↔ بعد</span>` : ""}<figcaption>${p.room || p.kind ? `<small>${esc(ROOMS[p.room] || p.kind)}</small>` : ""}<div><b>${esc(p.title)}</b>${p.area ? " – " + esc(p.area) : ""}</div>${p.cols.length ? `<div class="pj-dots">${p.cols.map(c => `<i data-cdot="${esc(c)}"></i>`).join("")}</div>` : ""}${p.by ? `<a class="proj-by" href="#pro-${esc(p.pro)}">تنفيذ: ${esc(p.by)} ←</a>` : ""}</figcaption></figure>`;
+  const dots = () => { const M = cmap(); $$("#proj [data-cdot]").forEach(d => { const c = M[normCode(d.dataset.cdot)]; if (c) { d.style.background = c.h; d.title = c.n + " " + c.c } }) };
+  const paint = () => {
+    const rooms = [...new Set(ALL.map(p => p.room).filter(Boolean))];
+    let chips = $("#pjRooms");
+    if (rooms.length > 1 && !chips) { $("#proj").insertAdjacentHTML("beforebegin", `<div class="ctl-tags" id="pjRooms"></div>`); chips = $("#pjRooms") }
+    if (chips) { chips.hidden = rooms.length < 2; chips.innerHTML = `<button data-room="" class="${room ? "" : "on"}">الكل</button>` + rooms.map(r => `<button data-room="${r}" class="${r === room ? "on" : ""}">${ROOMS[r]}</button>`).join("") }
+    $("#proj").innerHTML = ALL.map((p, i) => !room || p.room === room ? fig(p, i) : "").join("");
+    dots();
+  };
+  paint();
+  if (ALL.some(p => p.cols.length) && !(COLS && COLS.length)) fetch(BASE + "data/colours.json").then(r => r.json()).then(j => { COLS = j; dots() }).catch(() => {});
+  $("#projects").addEventListener("click", e => {
+    const r = e.target.closest("[data-room]"); if (r) { room = r.dataset.room; paint(); return }
+    if (e.target.closest(".proj-by")) return;
+    const f = e.target.closest("[data-pj]"); if (f) openPj(+f.dataset.pj);
+  });
+  $("#proj").addEventListener("keydown", e => { const f = e.target.closest("[data-pj]"); if (f && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openPj(+f.dataset.pj) } });
+  function openPj(i) {
+    const p = ALL[i]; if (!p) return;
+    document.querySelector(".pjmodal")?.remove();
+    const M = cmap(), cs = p.cols.map(c => M[normCode(c)] || {c, n: "", h: "#ccc"});
+    const box = document.createElement("div"); box.className = "pmodal pjmodal"; box.innerHTML = `<div class="pbox" role="dialog" aria-modal="true" aria-label="${esc(p.title || "مشروع")}"><button type="button" class="aclose" data-x aria-label="إغلاق">✕</button>
+      ${p.before ? `<div class="pj-cmp" dir="ltr" style="--x:50%"><img src="${esc(p.src)}" alt="بعد"><div class="pj-bf"><img src="${esc(p.before)}" alt="قبل"></div><i class="pj-h"></i><b class="pj-l">قبل</b><b class="pj-r">بعد</b><input type="range" min="0" max="100" value="50" aria-label="قارن قبل وبعد"></div>` : `<img class="pj-big" src="${esc(p.src)}" alt="${esc(p.title)}">`}
+      <h3>${esc(p.title || "من أعمالنا")}</h3><div class="muted">${esc([ROOMS[p.room] || p.kind, p.area].filter(Boolean).join(" · "))}${p.by ? ` · تنفيذ ${esc(p.by)}` : ""}</div>
+      ${p.desc ? `<p class="p-bio">${esc(p.desc)}</p>` : ""}
+      ${cs.length ? `<h4>الألوان المستخدمة</h4><div class="aia-row">${cs.map(c => `<a class="aia" href="${BASE}studio.html?c=${encodeURIComponent(c.c)}"><i style="background:${esc(c.h)}"></i>${esc((c.n ? c.n + " " : "") + c.c)}</a>`).join("")}</div>` : ""}
+      ${p.prods.length ? `<h4>المنتجات المستخدمة</h4><div class="aia-row">${p.prods.map(x => `<a class="aia" href="${esc(pageUrl(x))}">🛒 ${esc(x.ar)}</a>`).join("")}</div>` : ""}
+      <div class="p-acts">${cs.length ? `<a class="btn btn-primary" href="${BASE}studio.html?pal=${encodeURIComponent(cs.map(c => c.c).join(","))}">🎨 اعمل زيّه في الاستوديو</a>` : ""}<a class="btn btn-ghost-dark" href="${$("#contact") ? "" : BASE}#contact" data-x data-pjbook>📅 احجز معاينة لمشروع زي ده</a>${S.whatsapp ? `<a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`أهلاً 👋 شفت مشروع «${p.title || "من أعمالكم"}»${p.area ? " في " + p.area : ""} على الموقع وعايز أعمل زيّه.${cs.length ? "\nالألوان: " + cs.map(c => c.c).join("، ") : ""}`)}">💬 اسأل عليه</a>` : ""}</div></div>`;
+    document.body.appendChild(box); document.body.style.overflow = "hidden";
+    const close = () => { box.remove(); document.body.style.overflow = "" };
+    box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-x]")) { if (e.target.closest("[data-pjbook]")) { const t = $("#bookForm [name=msg]"); if (t && !t.value) t.value = `عايز مشروع زي «${p.title || "من أعمالكم"}»${cs.length ? " – الألوان: " + cs.map(c => c.c).join("، ") : ""}` } close() } });
+    const rg = box.querySelector(".pj-cmp input"); if (rg) rg.oninput = () => box.querySelector(".pj-cmp").style.setProperty("--x", rg.value + "%");
+    const esc_ = e => { if (e.key === "Escape") { close(); removeEventListener("keydown", esc_) } }; addEventListener("keydown", esc_);
+    track("select_content", {content_type: "project", item_id: p.title || String(i)});
+  }
   /* صور شغل الشركاء اللي الأدمن اختار تظهر في «أعمالنا» */
-  window.everestProjExtra = G => { const X = (G || []).filter(g => /^https:\/\/[^\s"'<>]+$/.test(String(g.url || ""))).map(g => [g.url, String(g.title || ""), String(g.area || ""), "", String(g.by || ""), String(g.pro || "")]); if (X.length) $("#proj").innerHTML = (REAL.length ? L : []).concat(X).map(fig).join("") };
+  window.everestProjExtra = G => { const X = (G || []).filter(g => okU(g.url)).map(g => ({src: g.url, title: String(g.title || ""), area: String(g.area || ""), kind: "", room: "", before: "", cols: [], prods: [], desc: "", by: String(g.by || ""), pro: String(g.pro || "")})); if (X.length) { ALL = (REAL.length ? REAL : []).concat(X); paint() } };
 }
 
 /* ---------- الكتالوجات وأفكار التشطيب والديكور (بتترفع من اللوحة) ---------- */
@@ -1018,7 +1056,7 @@ if ($("#projects") && SB && !preview) PUBP.then(P => {
     const box = document.createElement("div"); box.className = "pmodal"; box.innerHTML = `<div class="pbox" role="dialog" aria-modal="true"><button type="button" class="aclose" data-x aria-label="إغلاق">✕</button>
       <div class="p-head"><div class="pro-av big">${av(p)}</div><div><h3>${esc(p.name)}</h3><div class="muted">${esc(role(p))}${p.area ? " · " + esc(p.area) : ""}</div><div class="pro-rate">${rate(p)}</div><span class="club-badge">🏅 عضو نادي إفرست</span></div></div>
       ${p.bio ? `<p class="p-bio">${esc(p.bio)}</p>` : ""}
-      <div class="p-acts"><a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`أهلاً، شفت صفحة ${p.kind || "الفني"} ${p.name} في نادي إفرست وعايز أتواصل معاه بخصوص شغل.\nالمنطقة: \nنوع الشغل: `)}">📲 اطلبه عن طريق إفرست</a><button class="btn btn-ghost-dark" type="button" data-rate>⭐ قيّمه</button><button class="btn btn-ghost-dark" type="button" data-share>🔗 شارك الصفحة</button></div>
+      <div class="p-acts"><button class="btn btn-wa" type="button" data-ask>📲 اطلبه عن طريق إفرست</button><button class="btn btn-ghost-dark" type="button" data-rate>⭐ قيّمه</button><button class="btn btn-ghost-dark" type="button" data-share>🔗 شارك الصفحة</button></div>
       ${p.works && p.works.length ? `<h4>من شغله</h4><div class="p-works">${p.works.map(w => `<a href="${esc(w.url)}" target="_blank" rel="noopener"><img src="${esc(w.url)}" alt="${esc(w.title || "")}" loading="lazy">${w.title || w.area ? `<small>${esc([w.title, w.area].filter(Boolean).join(" – "))}</small>` : ""}</a>`).join("")}</div>` : ""}
       <h4>تقييمات العملاء</h4><div class="p-revs" data-revs><p class="muted">جاري التحميل…</p></div></div>`;
     document.body.appendChild(box); document.body.style.overflow = "hidden";
@@ -1026,6 +1064,7 @@ if ($("#projects") && SB && !preview) PUBP.then(P => {
     box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-x]")) close() });
     const loadR = async () => { let R = []; try { R = await SB.rpc("reviews_public", {p_target: id}) || [] } catch (e) {} box.querySelector("[data-revs]").innerHTML = R.length ? R.map(rvCard).join("") : `<p class="muted">لسه مفيش تقييمات. اتعاملت معاه؟ قيّمه وساعد غيرك يختار.</p>` };
     box.querySelector("[data-rate]").onclick = () => reviewForm(id, `قيّم ${p.name}`, loadR);
+    box.querySelector("[data-ask]").onclick = () => { close(); everestAskPro(p) };
     box.querySelector("[data-share]").onclick = e => copyTxt(location.origin + location.pathname + "#pro-" + id, e.target);
     loadR(); track("view_item", {items: [{item_id: "pro-" + id, item_name: p.name}]});
   };
@@ -1053,9 +1092,11 @@ if (matchMedia("(max-width:700px)").matches) {
 /* ---------- 📦 تتبع الطلب (برقم الطلب + الموبايل) ---------- */
 function openTrack() {
   document.querySelector(".tmodal")?.remove();
-  const me = window.everestMe && everestMe(), last = store.get("everest-last-order", null) || {};
+  const me = window.everestMe && everestMe(), lo = store.get("everest-last-order", null) || {}, lb = store.get("everest-last-booking", null) || {};
+  /* آخر حاجة اتعملت على الجهاز ده (طلب أو حجز) هي اللي بتتكتب لوحدها */
+  const last = lb.no && (!lo.no || (lb.no.slice(3, 7) >= lo.no.slice(3, 7))) ? lb : lo;
   const box = document.createElement("div"); box.className = "rvmodal tmodal"; box.innerHTML = `<form class="rvbox" role="dialog" aria-modal="true" novalidate><button type="button" class="aclose" data-x aria-label="إغلاق">✕</button>
-    <h3>📦 تتبع طلبك</h3><p class="muted">اكتب رقم الطلب (بيبدأ بـ EV) ورقم الموبايل اللي طلبت بيه.</p>
+    <h3>📦 تتبع طلبك أو حجزك</h3><p class="muted">اكتب رقم الطلب (بيبدأ بـ EV) أو رقم الحجز (بيبدأ بـ BK)، ورقم الموبايل.</p>
     <input name="no" dir="ltr" placeholder="EV-1127-AB12" value="${esc(last.no || "")}" autocomplete="off"><input name="ph" type="tel" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx" value="${esc(last.phone || (me && me.phone) || "")}">
     <p class="aerr" data-err></p><button class="btn btn-primary" type="submit">تابع الطلب</button><div data-res></div></form>`;
   document.body.appendChild(box);
@@ -1067,7 +1108,8 @@ function openTrack() {
   F.onsubmit = async e => {
     e.preventDefault(); const er = F.querySelector("[data-err]"), res = F.querySelector("[data-res]"); er.textContent = ""; res.innerHTML = "";
     const no = F.no.value.trim().toUpperCase().replace(/\s+/g, ""), ph = F.ph.value.trim();
-    if (!/^EV-\d{4}-[A-Z0-9]{1,6}$/.test(no)) { er.textContent = "رقم الطلب شكله كده: EV-1127-AB12"; return }
+    if (/^BK-\d{4}-[A-Z0-9]{4,6}$/.test(no)) return trackBooking(no, ph, F, er, res);
+    if (!/^EV-\d{4}-[A-Z0-9]{1,6}$/.test(no)) { er.textContent = "الرقم شكله كده: EV-1127-AB12 للطلبات أو BK-1127-AB12 للحجوزات"; return }
     if (!SB) { er.textContent = "التتبع مش متاح دلوقتي – كلّمنا على واتساب"; return }
     const b = F.querySelector("[type=submit]"); b.disabled = true; let t = null;
     try { t = await SB.rpc("track_order", {p_no: no, p_phone: ph}) } catch (x) { er.textContent = "في مشكلة في الاتصال، جرّب تاني" }
@@ -1084,6 +1126,22 @@ function openTrack() {
       <a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`استفسار عن طلب رقم ${t.no}`)}">اسأل عن طلبك على واتساب</a></div>`;
     track("track_order", {status: t.status});
   };
+  async function trackBooking(no, ph, F, er, res) {
+    if (!SB) { er.textContent = "المتابعة مش متاحة دلوقتي – كلّمنا على واتساب"; return }
+    const b = F.querySelector("[type=submit]"); b.disabled = true; let t = null;
+    try { t = await SB.rpc("track_booking", {p_no: no, p_phone: ph}) } catch (x) { er.textContent = "في مشكلة في الاتصال، جرّب تاني" }
+    b.disabled = false; if (er.textContent) return;
+    if (t && t.limited) { er.textContent = "محاولات كتير، جرّب بعد شوية"; return }
+    if (!t) { er.textContent = "مش لاقيين حجز بالرقم ده والموبايل ده – اتأكد منهم أو كلّمنا على واتساب"; return }
+    store.set("everest-last-booking", {no, phone: ph});
+    const BS = [["جديد", "استلمنا طلبك"], ["تم التواصل", "اتأكد الميعاد"], ["جاري التنفيذ", "جاري الشغل"], ["مكتمل", "خلص ✓"]];
+    const cancel = t.status === "ملغي", idx = Math.max(0, BS.findIndex(s => s[0] === t.status));
+    res.innerHTML = `<div class="trk"><div class="trk-h"><b dir="ltr">${esc(t.no)}</b><small>${new Date(t.date).toLocaleDateString("ar-EG", {day: "numeric", month: "long", year: "numeric"})}</small></div>
+      ${cancel ? `<div class="trk-x">❌ الحجز ده اتلغى – لو عايز ميعاد جديد كلّمنا على واتساب</div>` : `<ol class="trk-s">${BS.map((s, i) => { const dn = i < idx || idx === BS.length - 1; return `<li class="${dn ? "done" : i === idx ? "now" : ""}"><i>${dn ? "✓" : i + 1}</i><span>${s[1]}</span></li>` }).join("")}</ol>`}
+      <ul class="trk-l">${t.pro_name ? `<li>👷 الفني المطلوب: ${esc(t.pro_name)}</li>` : ""}${t.svc ? `<li>🛠️ ${esc(t.svc)}</li>` : ""}${t.slot ? `<li>📅 الميعاد المطلوب: ${esc(t.slot)}</li>` : ""}${t.photos ? `<li>📷 ${num(t.photos)} صورة للمكان</li>` : ""}</ul>
+      <a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`استفسار عن حجز رقم ${t.no}`)}">اسأل عن حجزك على واتساب</a></div>`;
+    track("track_order", {status: t.status, kind: "booking"});
+  }
   if (last.no && (last.phone || (me && me.phone))) F.requestSubmit();
 }
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href$="#track"]'); if (a) { e.preventDefault(); openTrack() } });
@@ -1122,14 +1180,101 @@ if ($("#days")) {
   $("#slots").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; slot = b.dataset.t; renderSlots() });
   if (!slotsFor(days[0]).length && days.length > 1) day = 1;
   renderDays(); renderSlots();
-  $("#bookForm").addEventListener("submit", e => {
+  /* صور المكان (اختياري – بتوصل للأدمن بس) */
+  if (SB && !preview) {
+    const btn = $("#bookForm > .btn-wa");
+    btn && btn.insertAdjacentHTML("beforebegin", photoPickHTML("bkPh"));
+    bindPhotoPick($("#bookForm"));
+  }
+  $("#bookForm").addEventListener("submit", async e => {
     e.preventDefault(); if (!slot) return toast("اختار الساعة المناسبة أولاً");
-    const f = new FormData(e.target), d = days[day];
+    const F = e.target, f = new FormData(F), d = days[day], when = `${DN[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]} – ${fmtSlot(slot)}`;
     track("generate_lead", {lead_type: "booking", service: f.get("svc")});
-    logEvent("booking", {name: f.get("name"), phone: f.get("phone"), area: f.get("area"), details: `الموعد: ${DN[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]} – ${fmtSlot(slot)}\nالخدمة: ${f.get("svc")}\n${f.get("msg") || ""}`});
-    window.open(wa(`طلب حجز معاينة 📅\nالموعد: ${DN[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]} – ${fmtSlot(slot)}\nالاسم: ${f.get("name")}\nالهاتف: ${f.get("phone")}\nالمنطقة: ${f.get("area") || "-"}\nالخدمة: ${f.get("svc")}\nتفاصيل: ${f.get("msg") || "-"}`), "_blank");
+    const waTxt = no => `طلب حجز معاينة 📅${no ? "\nرقم الحجز: " + no : ""}\nالموعد: ${when}\nالاسم: ${f.get("name")}\nالهاتف: ${f.get("phone")}\nالمنطقة: ${f.get("area") || "-"}\nالخدمة: ${f.get("svc")}\nتفاصيل: ${f.get("msg") || "-"}`;
+    /* من غير Supabase: زي الأول – واتساب على طول */
+    if (!SB || preview) { logEvent("booking", {name: f.get("name"), phone: f.get("phone"), area: f.get("area"), details: `الموعد: ${when}\nالخدمة: ${f.get("svc")}\n${f.get("msg") || ""}`}); window.open(wa(waTxt("")), "_blank"); return }
+    const b = F.querySelector("[type=submit], .btn-wa"); b.disabled = true;
+    const r = await saveBooking(F, {name: f.get("name"), phone: f.get("phone"), area: f.get("area"), details: `الموعد: ${when}\nالخدمة: ${f.get("svc")}\n${f.get("msg") || ""}`});
+    b.disabled = false;
+    if (!r.ok) { window.open(wa(waTxt("")), "_blank"); return }
+    bookDone(r.no, f.get("phone"), waTxt(r.no), r.photos); F.reset(); slot = null; renderSlots(); resetPhotoPick(F);
   });
 }
+
+/* ---------- 📅 أدوات الحجز المشتركة (حجز المعاينة + طلب فني من نادي إفرست) ---------- */
+function photoPickHTML(id) { return `<div class="bk-ph"><label for="${id}">📷 صور المكان <small>(اختياري – لحد ٤ صور، بتساعدنا نجهّز المعاينة)</small></label><input id="${id}" type="file" accept="image/*" multiple data-phpick><div class="bk-thumbs" data-phthumbs></div></div>` }
+function bindPhotoPick(F) {
+  const inp = F && F.querySelector("[data-phpick]"); if (!inp) return;
+  inp.onchange = () => {
+    const L = [...inp.files].filter(x => /^image\//.test(x.type)).slice(0, 4);
+    if (inp.files.length > 4) toast("بنرفع أول ٤ صور بس");
+    F._photos = L;
+    F.querySelector("[data-phthumbs]").innerHTML = L.map(x => `<img src="${URL.createObjectURL(x)}" alt="">`).join("");
+  };
+}
+function resetPhotoPick(F) { if (!F) return; F._photos = []; const t = F.querySelector("[data-phthumbs]"); if (t) t.innerHTML = "" }
+const shrinkImg = file => new Promise(res => {
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onerror = () => { URL.revokeObjectURL(url); res(file) };
+  img.onload = () => { const s = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(b => res(b && (b.size < file.size || file.size > 3e6) ? new File([b], "x.jpg", {type: "image/jpeg"}) : file), "image/jpeg", .82) };
+  img.src = url;
+});
+const bookNo = () => { const d = cairoNow(), A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = crypto.getRandomValues(new Uint8Array(4)); return "BK-" + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + "-" + [...r].map(x => A[x % A.length]).join("") };
+/* بيرفع الصور (لو فيه) وبعدين بيسجّل الحجز برقم – لو الرفع فشل الحجز بيتسجّل من غير صور */
+async function saveBooking(F, o, extra = {}) {
+  const no = bookNo(), photos = [], L = (F && F._photos) || [];
+  if (L.length) {
+    const dir = "b/" + (crypto.randomUUID ? crypto.randomUUID() : ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16))) + "/";
+    toast("جاري رفع الصور… ثواني");
+    for (const [i, x] of L.entries()) {
+      try { const f = await shrinkImg(x), ext = f.type === "image/png" ? "png" : f.type === "image/webp" ? "webp" : "jpg", path = dir + (i + 1) + "." + ext; await SB.upload("visits", path, f); photos.push(path) } catch (e) { console.warn("visit photo:", e.message) }
+    }
+    if (photos.length < L.length) toast(photos.length ? `اترفع ${num(photos.length)} من ${num(L.length)} صور` : "الصور ما اترفعتش – الحجز هيتسجّل من غيرها");
+  }
+  const ok = await logEvent("booking", Object.assign({}, o, {pay: Object.assign({no}, photos.length ? {photos} : {}, extra)}));
+  if (ok) store.set("everest-last-booking", {no, phone: o.phone});
+  return {ok, no, photos: photos.length};
+}
+function bookDone(no, phone, waTxt, photos) {
+  document.querySelector(".bkdone")?.remove();
+  const box = document.createElement("div"); box.className = "rvmodal bkdone"; box.innerHTML = `<div class="rvbox" role="dialog" aria-modal="true"><button type="button" class="aclose" data-x aria-label="إغلاق">✕</button>
+    <div class="bk-ok">✅</div><h3>طلبك اتسجّل</h3><p class="muted">رقم الحجز بتاعك – احتفظ بيه علشان تتابع الحالة:</p>
+    <div class="bk-no" dir="ltr">${esc(no)}</div>${photos ? `<p class="muted">📷 اتبعت ${num(photos)} صورة للمكان</p>` : ""}
+    <p class="muted">هنكلّمك على واتساب نأكد الميعاد. لو مستعجل ابعتلنا دلوقتي:</p>
+    ${S.whatsapp ? `<a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(waTxt)}">أكّد على واتساب</a>` : ""}
+    <a class="btn btn-ghost-dark" href="#track" data-x>📍 تابع حجزك</a></div>`;
+  document.body.appendChild(box);
+  box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-x]")) box.remove() });
+}
+/* طلب فني / مقاول من نادي إفرست → بيتسجّل حجز باسمه ويوصل اللوحة */
+window.everestAskPro = p => {
+  const me = (window.everestMe && everestMe()) || {};
+  document.querySelector(".askpro")?.remove();
+  const box = document.createElement("div"); box.className = "rvmodal askpro"; box.innerHTML = `<form class="rvbox" role="dialog" aria-modal="true"><button type="button" class="aclose" data-x aria-label="إغلاق">✕</button>
+    <h3>📲 اطلب ${esc(p.name)} عن طريق إفرست</h3><p class="muted">ابعت تفاصيل الشغل، وإحنا هنتواصل معاك ومعاه ونرتّب المعاينة.</p>
+    <input name="name" required maxlength="80" placeholder="اسمك" value="${esc(me.name || "")}">
+    <input name="phone" type="tel" dir="ltr" inputmode="tel" required pattern="[0-9+ ]{10,15}" placeholder="01xxxxxxxxx" value="${esc(me.phone || "")}">
+    <input name="area" maxlength="120" placeholder="المنطقة (مثال: المرج، عين شمس…)">
+    <select name="job" required><option value="">نوع الشغل</option><option>دهان شقة كاملة</option><option>دهان أوضة أو أكتر</option><option>واجهة / خارجي</option><option>تأثيرات ديكورية</option><option>ورق حائط</option><option>عزل</option><option>شغل تاني</option></select>
+    <textarea name="msg" rows="3" maxlength="600" placeholder="تفاصيل: المساحة، الحالة، الميعاد المناسب…"></textarea>
+    ${SB && !preview ? photoPickHTML("apPh") : ""}
+    <p class="aerr" data-err></p><button class="btn btn-primary" type="submit">ابعت الطلب</button></form>`;
+  document.body.appendChild(box);
+  const F = box.querySelector("form"); bindPhotoPick(F);
+  box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-x]")) box.remove() });
+  F.onsubmit = async e => {
+    e.preventDefault(); const f = new FormData(F), b = F.querySelector("[type=submit]");
+    const det = `👷 طلب فني من نادي إفرست: ${p.name}${p.kind ? " (" + p.kind + ")" : ""}\nالخدمة: ${f.get("job")}\n${f.get("msg") || ""}`;
+    const waTxt = no => `أهلاً، عايز أطلب ${p.kind || "الفني"} ${p.name} من نادي إفرست 👷${no ? "\nرقم الطلب: " + no : ""}\nالاسم: ${f.get("name")}\nالهاتف: ${f.get("phone")}\nالمنطقة: ${f.get("area") || "-"}\nنوع الشغل: ${f.get("job")}\nتفاصيل: ${f.get("msg") || "-"}`;
+    track("generate_lead", {lead_type: "pro_request", item_id: "pro-" + p.id});
+    if (!SB || preview) { window.open(wa(waTxt("")), "_blank"); box.remove(); return }
+    b.disabled = true;
+    const r = await saveBooking(F, {name: f.get("name"), phone: f.get("phone"), area: f.get("area"), details: det}, {pro: p.id});
+    b.disabled = false;
+    if (!r.ok) { F.querySelector("[data-err]").textContent = "ما اتبعتش – جرّب تاني أو كلّمنا واتساب"; return }
+    box.remove(); bookDone(r.no, f.get("phone"), waTxt(r.no), r.photos);
+  };
+};
 
 /* ---------- تسجيل المقاولين ---------- */
 if ($("#proForm")) $("#proForm").addEventListener("submit", e => {
@@ -1608,5 +1753,61 @@ if (SB && !preview) SB.select("site_data", "select=value&key=eq.ticker").then(r 
   }, Math.max(3, Math.min(120, +WEL.delay || 20)) * 1000);
   /* زيارة جديدة لعميل مسجّل → بتظهر في اللوحة (مرة كل 6 ساعات بالكتير) */
   if (ok() && !preview && Date.now() - (+store.get(SEEN, 0) || 0) > 6 * 3600e3) { store.set(SEEN, Date.now()); logEvent("login", {name: ME.name, phone: ME.phone, area: ME.area, details: "الإيميل: " + ME.email + "\nنوع العميل: " + ME.type}) }
+})();
+/* ---------- 🤖 مساعد إفرست الذكي (بيكلم Supabase Edge Function: ai-chat) ---------- */
+(() => {
+  const CFG = window.EVEREST_CONFIG || {};
+  const EP = window.EVEREST_AI_URL || (SB ? SB.base + "/functions/v1/ai-chat" : "");
+  if (!EP || S.aiChat !== true || preview || new URLSearchParams(location.search).get("ai") === "0") return;
+  const K = "everest-ai-chat", MAX = 30;
+  let H = store.get(K, []); if (!Array.isArray(H)) H = [];
+  const COLS_MAP = () => (COLS || []).reduce((m, c) => (m[c.c] = c, m), {});
+  const HELLO = "أهلاً بيك 👋 أنا مساعد إفرست. أقدر أساعدك تختار الدهان واللون المناسب وأحسبلك الكمية. محتاج تدهن إيه؟";
+  const SUG = ["أدهن أوضة نوم 4×4 – محتاج كام لتر؟", "أحسن دهان للحمام والمطبخ؟", "عايز لون بيج هادي للصالة", "دهان واجهات يستحمل الشمس"];
+  document.body.insertAdjacentHTML("beforeend", `<button class="aib" id="aiBtn" type="button" aria-label="مساعد إفرست الذكي"><span>🤖</span><b>اسأل المساعد</b></button>
+<div class="aip" id="aiPanel" hidden role="dialog" aria-label="مساعد إفرست الذكي"><div class="aip-h"><span class="aip-av">🤖</span><div><b>مساعد إفرست</b><small>ذكاء اصطناعي – راجع السعر النهائي في السلة</small></div><button type="button" class="aip-new" id="aiNew" title="محادثة جديدة">↺</button><button type="button" class="aip-x" id="aiX" aria-label="إغلاق">✕</button></div>
+<div class="aip-log" id="aiLog" aria-live="polite"></div><div class="aiq"><button type="button" id="aiCalc">🧮 احسب الكمية</button><a href="${BASE}studio.html">🎨 اختار لون</a>${S.whatsapp ? `<a href="${esc(wa("استفسار من مساعد الموقع"))}" target="_blank" rel="noopener">💬 كلّم الفرع</a>` : ""}</div><form class="aip-f" id="aiF"><input id="aiQ" maxlength="600" autocomplete="off" placeholder="اكتب سؤالك…" aria-label="سؤالك"><button class="btn btn-primary" type="submit" aria-label="إرسال">➤</button></form></div>`);
+  const btn = $("#aiBtn"), panel = $("#aiPanel"), log = $("#aiLog"), f = $("#aiF"), q = $("#aiQ");
+  /* تحويل الوسوم [[p:id]] [[c:code]] [[wa]] لأزرار */
+  const render = t => {
+    const acts = [], seen = new Set();
+    let s = esc(t).replace(/\[\[(p|c):([^\]\s]{1,60})\]\]|\[\[wa\]\]/g, (m, k, v) => {
+      if (seen.has(m)) return ""; seen.add(m);
+      if (!k) { if (S.whatsapp) acts.push(`<a class="aia wa" href="${esc(wa("استفسار من مساعد الموقع"))}" target="_blank" rel="noopener">💬 كلّم الفرع واتساب</a>`); return "" }
+      if (k === "p") { const p = byId(v); if (!p || p.active === false) return ""; acts.push(`<a class="aia" href="${esc(pageUrl(p))}">🛒 ${esc(p.ar)}</a>`); return `<b>${esc(p.ar)}</b>` }
+      const c = COLS_MAP()[v]; acts.push(`<a class="aia" href="${BASE}studio.html?c=${encodeURIComponent(v)}"><i style="background:${esc(c ? c.h : "#ccc")}"></i>${esc(c ? c.n + " " : "")}${esc(v)}</a>`); return `<b>${esc(c ? c.n + " " : "")}${esc(v)}</b>`;
+    });
+    s = s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+    return s + (acts.length ? `<div class="aia-row">${acts.join("")}</div>` : "");
+  };
+  const paint = () => {
+    log.innerHTML = `<div class="aim bot">${render(HELLO)}</div>` + H.map(m => `<div class="aim ${m.role === "user" ? "me" : "bot"}">${m.role === "user" ? esc(m.content).replace(/\n/g, "<br>") : render(m.content)}</div>`).join("")
+      + (H.length ? "" : `<div class="aisug">${SUG.map(x => `<button type="button">${esc(x)}</button>`).join("")}</div>`);
+    log.querySelectorAll(".aisug button").forEach(b => b.onclick = () => send(b.textContent));
+    log.scrollTop = log.scrollHeight;
+  };
+  let busy = false;
+  async function send(text) {
+    text = String(text || "").trim().slice(0, 600); if (!text || busy) return;
+    busy = true; H.push({role: "user", content: text}); H = H.slice(-MAX); store.set(K, H); paint(); q.value = "";
+    log.insertAdjacentHTML("beforeend", `<div class="aim bot aity"><i></i><i></i><i></i></div>`); log.scrollTop = log.scrollHeight;
+    let reply;
+    try {
+      const h = {"Content-Type": "application/json"}; if (CFG.supabaseAnonKey) h.apikey = CFG.supabaseAnonKey;
+      const r = await fetch(EP, {method: "POST", headers: h, body: JSON.stringify({messages: H.slice(-16), page: document.title})});
+      const j = await r.json().catch(() => ({}));
+      reply = j.reply || "معلش، المساعد مش متاح دلوقتي. [[wa]]";
+    } catch (e) { reply = "مفيش اتصال بالإنترنت أو المساعد مش متاح – جرّب تاني. [[wa]]" }
+    H.push({role: "assistant", content: String(reply).slice(0, 4000)}); H = H.slice(-MAX); store.set(K, H);
+    busy = false; paint(); track("ai_chat_message", {});
+  }
+  const show = v => { panel.hidden = !v; btn.classList.toggle("on", v); if (v) { paint(); setTimeout(() => q.focus(), 50) } };
+  btn.onclick = () => show(panel.hidden);
+  $("#aiX").onclick = () => show(false);
+  $("#aiNew").onclick = () => { H = []; store.set(K, H); paint() };
+  $("#aiCalc").onclick = () => { q.value = "عايز أحسب كمية الدهان: الأوضة طولها … وعرضها … والارتفاع …"; q.focus(); q.setSelectionRange(q.value.indexOf("…"), q.value.indexOf("…") + 1) };
+  f.onsubmit = e => { e.preventDefault(); send(q.value) };
+  addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) show(false) });
+  window.everestAI = t => { show(true); if (t) send(t) };
 })();
 })().catch(e => { document.documentElement.classList.remove("cust-gate"); console.error("Everest:", e) });
