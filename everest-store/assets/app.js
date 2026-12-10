@@ -266,6 +266,8 @@ function socialHTML() {
 if ($("#socials")) {
   $("#socials").innerHTML = socialHTML();
   if ($("#nav")) $("#nav").insertAdjacentHTML("beforeend", `<div class="socials m">${socialHTML()}</div>`);
+  // على الكمبيوتر: أيقونات التواصل في الشريط العلوي عشان الشريط الأزرق يكفي القوائم وزرار اللغة والسلة
+  const ul = $("header.main .util-links"); if (ul) ul.insertAdjacentHTML("afterbegin", `<div class="socials u">${socialHTML()}</div>`);
 }
 window.canHTML = id => { const p = byId(id) || {}; const c = p.col || "#0b2a4a"; return `<div class="can"><div class="band" style="background:${c}">JOTUN</div><div class="nm">${esc(p.en)}</div></div>` };
 const SRC = p => p.img ? IMG(p.img) : p.image ? (/^https?:/.test(p.image) ? p.image : BASE + p.image) : "";
