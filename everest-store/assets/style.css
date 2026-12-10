@@ -1106,3 +1106,36 @@ html.price-lock .paytag{display:none}
 .bk-ok{font-size:44px;text-align:center;line-height:1}.bkdone h3{text-align:center}.bkdone .rvbox>p{text-align:center;margin:0}
 .bk-no{font-size:26px;font-weight:800;letter-spacing:2px;text-align:center;background:#f1f4f9;border:2px dashed var(--jotun-blue,#003087);color:var(--jotun-blue,#003087);padding:10px;user-select:all}
 .askpro .rvbox input,.askpro .rvbox select{width:100%;border:1px solid var(--line);padding:10px 12px;font:inherit;font-size:15px;background:#fff}
+/* ---------- 🌐 النسخة الإنجليزي (اتجاه من الشمال لليمين) ---------- */
+html.i18n-wait body{opacity:0}
+.lang-sw{border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:700;line-height:1;padding:6px 9px;border-radius:14px;cursor:pointer;min-width:38px;opacity:.9}
+.lang-sw:hover{opacity:1;background:rgba(255,255,255,.12)}
+.lang-sw:lang(ar){font-family:"Noto Sans Arabic",system-ui,sans-serif}
+html[dir=ltr] body{font-family:"Noto Sans","Noto Sans Arabic",system-ui,sans-serif}
+html[dir=ltr] nav.links a::after{right:auto;left:0}
+html[dir=ltr] .cart-count{left:auto;right:-10px}
+html[dir=ltr] .search svg{right:auto;left:12px}
+html[dir=ltr] .search input{padding-left:40px;padding-right:14px}
+html[dir=ltr] .card .tag,html[dir=ltr] #grid .card .tag{right:auto;left:14px}
+html[dir=ltr] #grid .card .tag{left:8px}
+html[dir=ltr] .card .en{display:none}
+html[dir=ltr] .feats span::before,html[dir=ltr] .pkg li::before{margin-left:0;margin-right:8px}
+html[dir=ltr] .pro li::before{margin-left:0;margin-right:10px}
+html[dir=ltr] .sw-card,html[dir=ltr] .vcard,html[dir=ltr] .cmpt th,html[dir=ltr] .pdx-spec th,html[dir=ltr] .st-sw,html[dir=ltr] .st-layer{text-align:left}
+html[dir=ltr] .cmp-h small{display:none}
+html[dir=ltr] .cmpt th{right:auto;left:0}
+html[dir=ltr] .pkg .tag{right:auto;left:-1px}
+html[dir=ltr] .vsrc{right:auto;left:10px}
+html[dir=ltr] .vclose{left:auto;right:0}
+html[dir=ltr] .drawer{left:auto;right:0;transform:translateX(100%)}
+html[dir=ltr] .drawer.on{transform:none}
+html[dir=ltr] .fab{right:auto;left:22px}
+html[dir=ltr] .fcart{left:auto;right:16px}
+html[dir=ltr] .aib{right:auto;left:22px}
+html[dir=ltr] .aip{right:auto;left:22px}
+@media(max-width:640px){html[dir=ltr] .aib{left:16px}html[dir=ltr] .aip{left:8px;right:8px}}
+html[dir=ltr] .st-hint{right:auto;left:10px}
+html[dir=ltr] .st-x{left:auto;right:12px}
+html[dir=ltr] .st-sw .st-heart{left:auto;right:4px}
+html[dir=ltr] .pj-ba{inset-inline-start:12px}
+html[lang=en] #pdEn{display:none}

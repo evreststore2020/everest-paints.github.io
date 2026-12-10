@@ -6,10 +6,30 @@
 const BASE = new URL("..", document.currentScript ? document.currentScript.src : location.href).href;
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
-const num = n => (+n).toLocaleString("ar-EG");
-const fmt = n => Math.round(n).toLocaleString("ar-EG") + " ج.م";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
+/* ---------- 🌐 اللغة: عربي (الأساسي) أو English (?lang=en أو زرار EN) ---------- */
+const EN = (() => { const q = new URLSearchParams(location.search).get("lang"); if (q === "en" || q === "ar") store.set("everest-lang", q); return store.get("everest-lang", "ar") === "en" })();
+const LOC = EN ? "en-GB" : "ar-EG";
+const num = n => (+n).toLocaleString(LOC);
+const fmt = n => EN ? "EGP " + Math.round(n).toLocaleString(LOC) : Math.round(n).toLocaleString(LOC) + " ج.م";
+if (EN) {
+  const H = document.documentElement; H.lang = "en"; H.dir = "ltr"; H.classList.add("lang-en", "i18n-wait");
+  const unhide = () => H.classList.remove("i18n-wait"); setTimeout(unhide, 4000);
+  try {
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=1"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+    window.everestI18n.start();
+  } catch (e) { console.warn("English:", e) }
+  requestAnimationFrame(unhide);
+}
+/* زرار تغيير اللغة جنب السلة (في كل الصفحات) */
+(() => {
+  const box = document.querySelector(".nav-icons"); if (!box) return;
+  const b = document.createElement("button"); b.type = "button"; b.className = "lang-sw"; b.setAttribute("data-noi18n", "");
+  b.lang = EN ? "ar" : "en"; b.textContent = EN ? "عربي" : "EN"; b.title = EN ? "النسخة العربي" : "English version"; b.setAttribute("aria-label", b.title);
+  b.onclick = () => { store.set("everest-lang", EN ? "ar" : "en"); const u = new URL(location.href); u.searchParams.delete("lang"); location.href = u.href };
+  box.insertBefore(b, box.querySelector(".cart-btn") || box.firstChild);
+})();
 /* لو الزائر لسه ما سجّلش: المتجر بيبان مقفول من أول لحظة لحد ما شاشة التسجيل تظهر */
 /* التصفح حر من أول لحظة (التسجيل اختياري من زرار «تسجيل الدخول») */
 document.documentElement.classList.remove("cust-gate");
@@ -29,9 +49,10 @@ let PAGES = null; try { PAGES = new Set(await fetch(BASE + "data/pages.json").th
 if (preview) document.body.insertAdjacentHTML("afterbegin", '<p style="background:#d9a441;color:#0b2a4a;padding:8px;text-align:center;font-weight:700">وضع المعاينة – هذه بيانات المسودة من لوحة التحكم وليست المنشورة</p>');
 
 const S = DATA.settings;
+if (EN && window.everestI18n) everestI18n.add(Object.fromEntries((DATA.products || []).filter(p => p.ar && p.en).map(p => [p.ar, p.en])));
 /* ---------- 🚧 وضع الصيانة (من اللوحة): إيقاف الطلبات بس، أو قفل الموقع كله ---------- */
 const MT = (() => { const m = S.maint || {}, u = m.until ? new Date(m.until) : null; return ["orders", "full"].includes(m.mode) && !(u && !isNaN(u) && u <= new Date()) ? {mode: m.mode, msg: String(m.msg || "").slice(0, 200), until: u && !isNaN(u) ? u : null} : null })();
-const mtWhen = d => d ? d.toLocaleString("ar-EG", {weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit"}) : "";
+const mtWhen = d => d ? d.toLocaleString(LOC, {weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit"}) : "";
 if (MT && MT.mode === "full" && !preview) {
   document.documentElement.classList.remove("cust-gate");
   document.title = "تحت التحديث – إفرست للدهانات";
@@ -1119,7 +1140,7 @@ function openTrack() {
     store.set("everest-last-order", {no, phone: ph});
     const stg = stageOf(t.status, t.pay), cancel = stg === "ملغي", idx = Math.max(0, STEPS.findIndex(s => s[0] === stg));
     const due = +t.due_now || 0, fin = t.final != null ? +t.final : null, paid = +t.paid || 0;
-    res.innerHTML = `<div class="trk"><div class="trk-h"><b dir="ltr">${esc(t.no)}</b><small>${new Date(t.date).toLocaleDateString("ar-EG", {day: "numeric", month: "long", year: "numeric"})}</small></div>
+    res.innerHTML = `<div class="trk"><div class="trk-h"><b dir="ltr">${esc(t.no)}</b><small>${new Date(t.date).toLocaleDateString(LOC, {day: "numeric", month: "long", year: "numeric"})}</small></div>
       ${cancel ? `<div class="trk-x">❌ الطلب ده اتلغى – لو عندك سؤال كلّمنا على واتساب</div>` : `<ol class="trk-s">${STEPS.map((s, i) => { const dn = i < idx || idx === STEPS.length - 1; return `<li class="${dn ? "done" : i === idx ? "now" : ""}"><i>${dn ? "✓" : i + 1}</i><span>${s[1]}</span></li>` }).join("")}</ol>`}
       <div class="trk-p">💳 الدفع: <b>${esc(t.pay || "لم يدفع")}</b>${fin != null ? ` · الإجمالي النهائي: <b>${fmt(fin)}</b>` : ""}${t.pay !== "مدفوع بالكامل" && !cancel ? (fin != null && fin - paid > 0 ? ` · المتبقي: <b>${fmt(fin - paid)}</b>` : due > 0 && !paid ? ` · مطلوب تحويل: <b>${fmt(due)}</b>` : t.mode !== "instant" ? " · <span class='muted'>هنأكد معاك السعر على واتساب</span>" : "") : ""}</div>
       ${(t.lines || []).length ? `<ul class="trk-l">${t.lines.map(l => `<li>${esc(l.name || "")}${l.pack ? " – " + esc(String(l.pack).replace(/~/g, " – ")) : ""} × ${num(+l.n || 1)}</li>`).join("")}</ul>` : ""}
@@ -1136,7 +1157,7 @@ function openTrack() {
     store.set("everest-last-booking", {no, phone: ph});
     const BS = [["جديد", "استلمنا طلبك"], ["تم التواصل", "اتأكد الميعاد"], ["جاري التنفيذ", "جاري الشغل"], ["مكتمل", "خلص ✓"]];
     const cancel = t.status === "ملغي", idx = Math.max(0, BS.findIndex(s => s[0] === t.status));
-    res.innerHTML = `<div class="trk"><div class="trk-h"><b dir="ltr">${esc(t.no)}</b><small>${new Date(t.date).toLocaleDateString("ar-EG", {day: "numeric", month: "long", year: "numeric"})}</small></div>
+    res.innerHTML = `<div class="trk"><div class="trk-h"><b dir="ltr">${esc(t.no)}</b><small>${new Date(t.date).toLocaleDateString(LOC, {day: "numeric", month: "long", year: "numeric"})}</small></div>
       ${cancel ? `<div class="trk-x">❌ الحجز ده اتلغى – لو عايز ميعاد جديد كلّمنا على واتساب</div>` : `<ol class="trk-s">${BS.map((s, i) => { const dn = i < idx || idx === BS.length - 1; return `<li class="${dn ? "done" : i === idx ? "now" : ""}"><i>${dn ? "✓" : i + 1}</i><span>${s[1]}</span></li>` }).join("")}</ol>`}
       <ul class="trk-l">${t.pro_name ? `<li>👷 الفني المطلوب: ${esc(t.pro_name)}</li>` : ""}${t.svc ? `<li>🛠️ ${esc(t.svc)}</li>` : ""}${t.slot ? `<li>📅 الميعاد المطلوب: ${esc(t.slot)}</li>` : ""}${t.photos ? `<li>📷 ${num(t.photos)} صورة للمكان</li>` : ""}</ul>
       <a class="btn btn-wa" target="_blank" rel="noopener" href="${wa(`استفسار عن حجز رقم ${t.no}`)}">اسأل عن حجزك على واتساب</a></div>`;
@@ -1305,6 +1326,7 @@ if ("IntersectionObserver" in window) {
 /* ---------- صفحة المنتج (p/*.html) ---------- */
 const pid = document.body.dataset.product || (document.body.dataset.dynamic && new URLSearchParams(location.search).get("id"));
 const PD = pid && byId(pid);
+if (EN && PD && PD.en) document.title = `${PD.en} | Everest Paints – Jotun dealer`;
 /* منتج اتغيّر كوده في اللوحة (مثلاً اتعمل منه نسخة «-copy»): الصفحة القديمة بتحوّل للصفحة الشغالة */
 if (pid && (!PD || PD.active === false)) {
   const alt = P.find(p => p.id !== pid && p.id.startsWith(pid + "-"));
@@ -1314,7 +1336,7 @@ if (document.body.dataset.dynamic) {
   if (!PD) { $(".pd").innerHTML = `<div class="empty">المنتج غير موجود. <a class="ulink" href="${BASE}#shop">ارجع للمتجر</a></div>` }
   else {
     const CN = {interior: "دهانات داخلية", deco: "تأثيرات ديكورية", exterior: "دهانات خارجية", prep: "تأسيس ومعاجين", wood: "دهانات أخشاب", industrial: "دهانات صناعية"};
-    document.title = `${PD.ar} ${PD.en} | إفرست للدهانات`;
+    document.title = EN ? `${PD.en} | Everest Paints – Jotun dealer` : `${PD.ar} ${PD.en} | إفرست للدهانات`;
     $("#pdGal").innerHTML = SRC(PD) ? `<img src="${esc(SRC(PD).replace("width=440", "width=800"))}" alt="${esc(PD.en)}">` : `<div style="transform:scale(1.8)">${canHTML(PD.id)}</div>`;
     $("#pdLine").textContent = PD.line || ""; $("#pdName").textContent = PD.ar; $("#pdEn").textContent = PD.en || ""; $("#pdDesc").textContent = PD.d || "";
     $("#pdCrumb").textContent = PD.ar; $("#pdCat").textContent = CN[PD.cat] || catLabel(PD.cat) || "المنتجات";
