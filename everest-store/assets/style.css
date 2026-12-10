@@ -1230,4 +1230,35 @@ html[dir=ltr] .pkg .tag{border-radius:0 0 12px 0}
 .sizes button{border-radius:8px}.sizes button.on{background:var(--e-navy);border-color:var(--e-navy)}
 .days button,.slots button{border-radius:12px}
 .days button.on,.slots button.on{background:var(--e-navy);border-color:var(--e-navy);box-shadow:0 6px 14px rgba(11,42,74,.22)}
-.picked div{border-radius:var(--e-r-sm)}
+.picked div{border-radius:var(--e-r-sm)}/* ===== الشريط الأزرق منظم: كل حاجة باينة على أي شاشة (Everest 2.0) ===== */
+.socials.u{display:none}
+@media (min-width:1101px){
+  header.main .navrow .socials:not(.m){display:none}
+  .socials.u{display:flex;border:0;margin:0;padding:0;gap:2px}
+  .socials.u span{display:none}
+  .socials.u a{width:28px;height:28px;color:inherit;opacity:.85}
+  .socials.u a:hover{opacity:1;background:rgba(255,255,255,.16)}
+  header.main.solid .socials.u a:hover,body.inner .socials.u a:hover{background:var(--soft)}
+  .socials.u svg{width:15px;height:15px}
+  header.main .navrow .wrap{max-width:1600px;gap:16px}
+  nav.links{flex:1 1 auto;min-width:0;gap:clamp(12px,1.6vw,30px);font-size:15.5px}
+  .nav-icons{flex:none;gap:16px;margin-inline-start:auto}
+  .nav-icons .lbl{display:none}
+  .nav-icons a,.nav-icons button{min-height:38px}
+}
+@media (min-width:1101px) and (max-width:1250px){nav.links{font-size:14.5px;gap:12px}.nav-icons{gap:12px}.nav-icons .hide-sm{display:none}}
+@media (min-width:1800px){.nav-icons .lbl{display:inline}}
+/* الموبايل الصغير (360 وأقل): الشريط يفضل سطر واحد */
+@media (max-width:380px){
+  header.main .util .wrap{padding-inline-start:10px}
+  .brand-mark.logo-new,.brand-mark.logo-new img{height:34px}
+  .nav-icons a,.nav-icons button{min-width:38px}
+  .menu-btn .mb-lbl{display:none}
+  .menu-btn{padding:0 9px}
+  .nav-icons .lang-sw{padding:7px 9px;font-size:13px;gap:3px}
+}@media (min-width:1101px){.nav-icons .menu-btn{display:none}}
+@media (min-width:1101px){
+  header.main .navrow .wrap{height:auto;min-height:68px;padding-top:6px;padding-bottom:6px}
+  nav.links{flex-wrap:wrap;row-gap:2px;align-items:center}
+}
+@media (min-width:1101px) and (max-width:1500px){nav.links{font-size:14.5px;column-gap:clamp(10px,1.1vw,16px)}.nav-icons{gap:12px}}@media (min-width:1101px){.nav-icons .lbl{display:none}}
