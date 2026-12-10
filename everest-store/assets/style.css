@@ -1142,3 +1142,92 @@ html[dir=ltr] .st-x{left:auto;right:12px}
 html[dir=ltr] .st-sw .st-heart{left:auto;right:4px}
 html[dir=ltr] .pj-ba{inset-inline-start:12px}
 html[lang=en] #pdEn{display:none}
+/* =====================================================================
+   ✨ Everest 2.0 – الهوية البصرية الجديدة (طبقة فوق الثيم القديم – لو اتشالت يرجع زي ما كان)
+   كحلي إفرست + أزرق جوتن + لمسة دهبي، زوايا ناعمة، ظلال هادية، خلفيات كريمي
+   ===================================================================== */
+:root{
+  --e-navy:#0b2a4a; --e-blue:#003087; --e-gold:#c9962e; --e-gold-2:#e6b955; --e-gold-soft:#f6ecd6; --e-cream:#f8f5ef;
+  --e-r:18px; --e-r-sm:12px; --e-sh:0 6px 24px rgba(11,42,74,.07); --e-sh-h:0 18px 44px rgba(11,42,74,.16);
+  --black:#0b2a4a; --ink-2:#0b2a4a; --soft:#f8f5ef; --grey:#f2f4f7; --line:#e7e9ee; --shadow:var(--e-sh-h);
+}
+::selection{background:var(--e-gold-2);color:var(--e-navy)}
+/* العناوين: أتقل وأوضح بلون الكحلي */
+h2.title{font-weight:600;color:var(--e-navy)}
+.hero h1{font-weight:600;text-shadow:0 2px 24px rgba(0,0,0,.25)}
+.eyebrow{color:var(--e-gold);font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:10px}
+.eyebrow::before,.center .eyebrow::after{content:"";width:28px;height:2px;background:currentColor;border-radius:2px;opacity:.7}
+html[lang=en] h2.title,html[lang=en] .hero h1{letter-spacing:-.5px}
+html[lang=en] .eyebrow{text-transform:uppercase;letter-spacing:1.5px;font-size:12.5px}
+/* الأزرار */
+.btn{border-radius:var(--e-r-sm);transition:background .25s var(--ease),color .25s,transform .25s var(--ease),box-shadow .25s}
+.btn:hover{transform:translateY(-2px)}
+.btn-primary,.btn-navy{background:linear-gradient(135deg,var(--e-navy),var(--e-blue));box-shadow:0 8px 20px rgba(0,48,135,.22)}
+.btn-primary:hover,.btn-navy:hover{background:linear-gradient(135deg,#0e3560,#0a3fa8);box-shadow:0 12px 26px rgba(0,48,135,.3)}
+.btn-wa{box-shadow:0 8px 20px rgba(37,211,102,.25)}
+.btn-ghost-dark{border-radius:var(--e-r-sm)}
+.arrow-link i{border-radius:50%;background:var(--e-gold);color:var(--e-navy)}
+/* الواجهة الرئيسية */
+.hero::after{background:linear-gradient(180deg,rgba(8,24,44,.62) 0%,rgba(8,24,44,.38) 45%,rgba(8,24,44,.72) 100%)}
+.hero .chip{display:inline-block;padding:7px 18px;border:1px solid rgba(230,185,85,.75);border-radius:40px;background:rgba(11,42,74,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#f6dfa6;font-size:15px;font-weight:600}
+.hero .btn-white{background:linear-gradient(135deg,var(--e-gold-2),var(--e-gold));color:var(--e-navy);font-weight:800;box-shadow:0 10px 28px rgba(201,150,46,.35)}
+.hero .btn-white:hover{background:linear-gradient(135deg,#f0c766,#d6a238)}
+.hero .btn-ghost{border-radius:var(--e-r-sm);border-color:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+/* الهيدر بعد التمرير: زجاجي */
+header.main.solid,body.inner header.main{background:rgba(255,255,255,.94);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);box-shadow:0 4px 20px rgba(11,42,74,.08)}
+header.main .navrow,header.main.solid .navrow,body.inner header.main .navrow{background:linear-gradient(90deg,var(--e-navy),var(--e-blue))}
+/* إيقاع الأقسام: خلفيات كريمي متبادلة */
+#shop,#services,#reviews,#catalogs{background:var(--e-cream)}
+.calc{background:radial-gradient(circle at 85% 0%,rgba(230,185,85,.16),transparent 45%),linear-gradient(135deg,var(--e-navy),var(--e-blue))}
+.pro{background:linear-gradient(135deg,#f6ecd6,#ead6a8);color:#2d2414}
+footer.site{background:linear-gradient(180deg,#0b2a4a,#071a2e);color:#b9c4d2}
+footer.site h4{color:#fff;font-weight:700}
+/* المنتجات */
+.cat{border-radius:40px;transition:border-color .25s,box-shadow .25s,transform .25s}
+.cat:hover{border-color:var(--e-gold);transform:translateY(-1px);box-shadow:var(--e-sh)}
+.cat.active{background:var(--e-navy);border-color:var(--e-navy);box-shadow:0 8px 18px rgba(11,42,74,.25)}
+.card{border-radius:var(--e-r);overflow:hidden;border:1px solid var(--line);box-shadow:var(--e-sh);transition:transform .35s var(--ease),box-shadow .35s}
+.card:hover{transform:translateY(-5px);box-shadow:var(--e-sh-h)}
+.card .vis{background:radial-gradient(circle at 50% 38%,#fff 0,#f1f3f7 62%,#e7eaf0 100%)}
+.card .body{padding:18px 18px 18px}
+.card .tag{border-radius:20px;background:linear-gradient(135deg,var(--e-gold-2),var(--e-gold));color:var(--e-navy);font-weight:700;box-shadow:0 4px 10px rgba(201,150,46,.3)}
+.card h3{font-weight:700}
+/* الباقات */
+.pkg{border-radius:var(--e-r);box-shadow:var(--e-sh);overflow:hidden}
+.pkg.hot{border:2px solid var(--e-gold);box-shadow:0 20px 48px rgba(201,150,46,.22)}
+.pkg .tag{border-radius:0 0 0 12px}
+html[dir=ltr] .pkg .tag{border-radius:0 0 12px 0}
+.pkg.hot .tag{background:linear-gradient(135deg,var(--e-gold-2),var(--e-gold));color:var(--e-navy);font-weight:800}
+.pkg h3{font-weight:700}
+.pkg .prod{border-radius:var(--e-r-sm)}
+.pkg li::before{content:"✓";color:var(--e-gold);font-weight:800}
+/* الخدمات */
+.svc{gap:18px;border-top:0}
+.svc .s{border:1px solid var(--line)!important;border-radius:var(--e-r);box-shadow:var(--e-sh);transition:transform .3s var(--ease),box-shadow .3s}
+.svc .s:hover{transform:translateY(-4px);box-shadow:var(--e-sh-h)}
+.svc .n{width:42px;height:42px;border-radius:50%;background:var(--e-gold-soft);color:var(--e-gold);display:grid;place-items:center;font-weight:800;font-size:15px}
+.svc h3{font-weight:700}
+/* المعرض والتقييمات والكروت التانية */
+.proj figure{border-radius:var(--e-r);overflow:hidden;box-shadow:var(--e-sh)}
+.rv{border-radius:var(--e-r);box-shadow:var(--e-sh);border:1px solid var(--line)}
+.info .box{border-radius:var(--e-r-sm);background:#fff}
+.info .box .ic{border-radius:12px;background:var(--e-gold-soft);color:var(--e-gold)}
+.pro-card,.vcard,.sw-card{border-radius:var(--e-r);overflow:hidden}
+.pro-card{box-shadow:var(--e-sh)}
+.rvbox,.pbox{border-radius:var(--e-r)}
+.ctl-tags button{border-radius:30px}
+.ctl-tags button.on{background:var(--e-navy);border-color:var(--e-navy)}
+.toast{border-radius:var(--e-r-sm);background:var(--e-navy)}
+.drawer{box-shadow:0 0 60px rgba(11,42,74,.25)}
+@media (max-width:900px){.svc{gap:12px}}/* Everest 2.0 – لمسات الأزرار والنماذج */
+.add{background:var(--e-navy);border-radius:10px}.add:hover{background:var(--e-blue)}
+.panel,.form-panel{border-radius:var(--e-r);box-shadow:var(--e-sh-h)}
+.result{border-radius:var(--e-r);background:rgba(255,255,255,.05)}
+.result .btn-primary{background:linear-gradient(135deg,var(--e-gold-2),var(--e-gold));color:var(--e-navy);box-shadow:0 10px 24px rgba(201,150,46,.3)}
+.result .big{font-weight:700;color:var(--e-gold-2)}
+.field input,.field select,.field textarea{border-radius:10px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--e-gold);box-shadow:0 0 0 3px rgba(201,150,46,.15)}
+.sizes button{border-radius:8px}.sizes button.on{background:var(--e-navy);border-color:var(--e-navy)}
+.days button,.slots button{border-radius:12px}
+.days button.on,.slots button.on{background:var(--e-navy);border-color:var(--e-navy);box-shadow:0 6px 14px rgba(11,42,74,.22)}
+.picked div{border-radius:var(--e-r-sm)}
