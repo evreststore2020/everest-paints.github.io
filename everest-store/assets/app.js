@@ -17,7 +17,7 @@ if (EN) {
   const H = document.documentElement; H.lang = "en"; H.dir = "ltr"; H.classList.add("lang-en", "i18n-wait");
   const unhide = () => H.classList.remove("i18n-wait"); setTimeout(unhide, 4000);
   try {
-    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=1"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=2"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
     window.everestI18n.start();
   } catch (e) { console.warn("English:", e) }
   requestAnimationFrame(unhide);
@@ -799,10 +799,36 @@ if ($("#cP")) {
   const calcList = P.filter(p => ["interior", "deco", "exterior", "wood"].includes(p.cat) || p.floor);
   $("#cP").innerHTML = calcList.map(p => `<option value="${p.id}">${esc(p.ar)}${unitPrice(p) != null ? ` — من ${num(Math.round(unitPrice(p)))} ج.م/${p.u}` : ""}</option>`).join("");
   let coats = 2, last = null;
+  /* ===== حاسبة الشقة كلها: أوضة واحدة أو كل الأوض مرة واحدة ===== */
+  const ROOMS = ["صالة", "أوضة نوم", "أوضة أطفال", "مطبخ", "حمام", "طرقة", "سفرة", "أخرى"];
+  const R0 = [{n: "صالة", l: 6, w: 4, h: 2.8, d: 1, wi: 2, c: 0}, {n: "أوضة نوم", l: 4, w: 3.5, h: 2.8, d: 1, wi: 1, c: 0}, {n: "أوضة أطفال", l: 3.5, w: 3, h: 2.8, d: 1, wi: 1, c: 0}];
+  let mode = store.get("everest-calc-mode", "room"), rooms = store.get("everest-apt-rooms", null);
+  if (!Array.isArray(rooms) || !rooms.length) rooms = R0.map(r => ({...r}));
+  const panel = $("#calc .panel .fields"), roomFields = ["#cL", "#cW", "#cH", "#cD", "#cWin", "#cCeil"].map(s => $(s).closest(".field"));
+  panel.insertAdjacentHTML("beforebegin", `<div class="seg calc-mode" id="calcMode" role="tablist"><button data-m="room">🚪 أوضة واحدة</button><button data-m="apt">🏠 الشقة كلها</button></div>`);
+  roomFields[0].insertAdjacentHTML("beforebegin", `<div class="field full apt-box" id="aptBox"><div id="aptRooms"></div><button type="button" class="apt-add" id="aptAdd">＋ أضف أوضة</button></div>`);
+  $("#rA").closest(".row").insertAdjacentHTML("afterend", `<div class="apt-sum" id="aptSum" hidden></div>`);
+  const roomArea = (r, floor) => { const L = +r.l || 0, W = +r.w || 0, H = +r.h || 0; return Math.max(0, floor ? L * W : 2 * (L + W) * H - (+r.d || 0) * 1.9 - (+r.wi || 0) * 1.5 + (r.c ? L * W : 0)) };
+  const aptHTML = () => rooms.map((r, i) => `<div class="apt-room" data-i="${i}">
+      <div class="apt-top"><select data-k="n" aria-label="نوع الأوضة">${ROOMS.map(n => `<option${n === r.n ? " selected" : ""}>${n}</option>`).join("")}</select>
+        <b class="apt-a" data-a></b><button type="button" class="apt-del" data-del title="شيل الأوضة" aria-label="شيل الأوضة">✕</button></div>
+      <div class="apt-f">${[["l", "الطول (م)", .1], ["w", "العرض (م)", .1], ["h", "الارتفاع (م)", .1], ["d", "أبواب", 1], ["wi", "شبابيك", 1]].map(([k, t, s]) => `<label>${t}<input type="number" min="0" step="${s}" inputmode="decimal" data-k="${k}" value="${r[k]}"></label>`).join("")}
+        <label class="apt-c"><input type="checkbox" data-k="c"${r.c ? " checked" : ""}> السقف</label></div></div>`).join("");
+  const drawRooms = () => { $("#aptRooms").innerHTML = aptHTML(); calc() };
+  const setMode = m => { mode = m; store.set("everest-calc-mode", m); $$("#calcMode button").forEach(b => b.classList.toggle("on", b.dataset.m === m)); roomFields.forEach(f => f.hidden = m === "apt"); $("#aptBox").hidden = m !== "apt"; $("#aptSum").hidden = m !== "apt"; calc() };
+  $("#calcMode").onclick = e => { const b = e.target.closest("button"); if (b) { setMode(b.dataset.m); track("calc_mode", {m: b.dataset.m}) } };
+  $("#aptRooms").addEventListener("input", e => { const el = e.target, k = el.dataset.k, box = el.closest(".apt-room"); if (!k || !box) return; const r = rooms[+box.dataset.i]; r[k] = el.type === "checkbox" ? (el.checked ? 1 : 0) : k === "n" ? el.value : el.value === "" ? "" : +el.value; store.set("everest-apt-rooms", rooms); calc() });
+  $("#aptRooms").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (!b) return; if (rooms.length < 2) return toast("لازم أوضة واحدة على الأقل"); rooms.splice(+b.closest(".apt-room").dataset.i, 1); store.set("everest-apt-rooms", rooms); drawRooms() });
+  $("#aptAdd").onclick = () => { const used = new Set(rooms.map(r => r.n)); rooms.push({n: ROOMS.find(n => !used.has(n)) || "أخرى", l: 3.5, w: 3, h: 2.8, d: 1, wi: 1, c: 0}); store.set("everest-apt-rooms", rooms); drawRooms(); const all = $$("#aptRooms .apt-room"); all[all.length - 1].querySelector("input").focus() };
   const calc = () => {
     const L = +$("#cL").value || 0, W = +$("#cW").value || 0, H = +$("#cH").value || 0;
     const p = byId($("#cP").value);
-    let area = p.floor ? L * W : 2 * (L + W) * H - (+$("#cD").value || 0) * 1.9 - (+$("#cWin").value || 0) * 1.5 + ($("#cCeil").value === "1" ? L * W : 0);
+    let area;
+    if (mode === "apt") {
+      const parts = rooms.map(r => roomArea(r, p.floor)); area = parts.reduce((a, b) => a + b, 0);
+      $$("#aptRooms .apt-room").forEach((el, i) => { el.querySelector("[data-a]").textContent = num(parts[i].toFixed(1)) + " م²" });
+      $("#aptSum").textContent = `${num(rooms.length)} ${rooms.length > 10 || rooms.length < 3 ? "أوضة" : "أوض"} · ${rooms.map((r, i) => `${r.n} ${num(parts[i].toFixed(1))}`).join(" · ")}`;
+    } else area = p.floor ? L * W : 2 * (L + W) * H - (+$("#cD").value || 0) * 1.9 - (+$("#cWin").value || 0) * 1.5 + ($("#cCeil").value === "1" ? L * W : 0);
     area = Math.max(0, area);
     const qty = +(area * coats / p.cov * 1.05).toFixed(1);
     let cost = 0, unknown = false;
@@ -829,9 +855,10 @@ if ($("#cP")) {
     const c = last; if (!c || !c.qty) return toast("أدخل المقاسات أولاً");
     if (c.plan) c.plan.forEach(x => addToCart(c.p.id + "|" + pkKey(x.k), x.n, true)); else addToCart(c.p.id + "|", Math.ceil(c.qty), true);
     if (c.pq) { if (c.pplan) c.pplan.forEach(x => addToCart(c.primer.id + "|" + pkKey(x.k), x.n, true)); else addToCart(c.primer.id + "|", c.pq, true) }
+    track("calc_add", {m: mode, rooms: mode === "apt" ? rooms.length : 1});
     window.everestOpenCart && everestOpenCart();
   };
-  calc();
+  $("#aptRooms").innerHTML = aptHTML(); setMode(mode === "apt" ? "apt" : "room");
 }
 
 /* ---------- الباقات ---------- */

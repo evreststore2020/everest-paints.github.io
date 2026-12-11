@@ -1262,3 +1262,25 @@ html[dir=ltr] .pkg .tag{border-radius:0 0 12px 0}
   nav.links{flex-wrap:wrap;row-gap:2px;align-items:center}
 }
 @media (min-width:1101px) and (max-width:1500px){nav.links{font-size:14.5px;column-gap:clamp(10px,1.1vw,16px)}.nav-icons{gap:12px}}@media (min-width:1101px){.nav-icons .lbl{display:none}}
+/* ===== حاسبة الشقة كلها ===== */
+#calc [hidden]{display:none!important}
+.calc-mode{margin-bottom:18px;border-radius:12px;overflow:hidden;border-color:var(--line)}
+.calc-mode button{padding:11px;font-size:15px}
+.calc-mode button.on{background:linear-gradient(135deg,var(--e-gold-2),var(--e-gold));color:var(--e-navy)}
+.apt-box{display:grid;gap:10px}
+.apt-room{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fbfaf7}
+.apt-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.apt-top select{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:700;color:var(--e-navy)}
+.apt-a{font-size:14px;color:var(--e-gold);white-space:nowrap}
+.apt-del{width:32px;height:32px;border-radius:50%;background:#fff;border:1px solid var(--line);color:#9a3b32;font-size:13px;flex:none}
+.apt-del:hover{background:#fdecea;border-color:#e9b8b2}
+.apt-f{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end}
+.apt-f label{display:grid;gap:3px;font-size:12px;color:var(--muted)}
+.apt-f input[type=number]{width:100%;padding:8px 6px;border:1px solid var(--line);border-radius:9px;background:#fff;font:inherit;font-size:14px;color:var(--ink);text-align:center}
+.apt-f input:focus,.apt-top select:focus{outline:none;border-color:var(--e-gold);box-shadow:0 0 0 3px rgba(201,150,46,.15)}
+.apt-f .apt-c{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);padding-bottom:9px}
+.apt-add{padding:11px;border:2px dashed #d9c28e;border-radius:12px;background:var(--e-gold-soft);color:var(--e-navy);font-weight:800;font-size:15px}
+.apt-add:hover{background:#f1e2bf}
+.apt-sum{font-size:13px;color:#c9d6e6;line-height:1.8;margin-top:-4px}
+@media (max-width:700px){.apt-f{grid-template-columns:repeat(3,1fr)}.apt-f .apt-c{grid-column:span 3;padding-bottom:0}}.apt-f .apt-c input{width:auto;flex:none;margin:0;accent-color:var(--e-navy)}
+@media (max-width:700px){.apt-f .apt-c{grid-column:auto;padding-bottom:9px;justify-content:center}}
