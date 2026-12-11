@@ -245,6 +245,7 @@ function renderFavs() {
         <button class="btn btn-sm st-ghost" data-fa="link">🔗 انسخ لينك المشاركة</button>
         <a class="btn btn-sm btn-wa" target="_blank" rel="noopener" data-fa="wa" href="${esc(wa("مرحباً، دي الألوان اللي اخترتها من استوديو الألوان:\n" + colTxt(favs) + "\n" + palUrl(favs)))}">💬 ابعتها لينا</a>
         ${TP.length ? `<button class="btn btn-sm st-ghost" data-fa="order">🛒 اطلبهم</button>` : ""}
+        <button class="btn btn-sm st-ghost" data-fa="samples" title="${esc(smpPrice())}">🎨 عيّنات الألوان دي</button>
       </div>`
     : `<div class="st-emptybox">لسه ما حفظتش ألوان. دوس <b>♡ احفظه</b> على أي لون في الكتالوج وهيظهر هنا.</div>`}
     <div class="st-sec-t">الباليتات</div>
@@ -266,7 +267,21 @@ $("#stFavs").addEventListener("click", e => {
   if (fa.dataset.fa === "link") copy(palUrl(favs));
   if (fa.dataset.fa === "wa") { track("generate_lead", {lead_type: "colour_palette"}); logEvent("colour_combo", {details: "باليتة من استوديو الألوان:\n" + colTxt(favs)}) }
   if (fa.dataset.fa === "order") openBuy(favs);
+  if (fa.dataset.fa === "samples") orderSamples(favs, "favourites");
 });
+
+/* ---------- عيّنات لأكتر من لون مرة واحدة (السعر من لوحة التحكم: settings.samplePrice / sampleByColour) ---------- */
+const SMP_MAX = 8;
+const smpPrice = () => S.sampleByColour === true ? "سعر العيّنة حسب اللون – بنأكده معاك" : S.samplePrice == null || !(+S.samplePrice > 0) ? "العيّنات مجاناً" : PLOCK() ? "سعر العيّنة بيظهر بعد التسجيل" : "سعر العيّنة " + fmt(S.samplePrice);
+function orderSamples(codes, via) {
+  if (PLOCK()) { needLogin(); return }
+  const C = [...new Set(codes)].filter(byCode); if (!C.length) return;
+  const inCart = LS.get("everest-cart-v2", {}), add = C.filter(c => !inCart["sample|" + c]).slice(0, SMP_MAX);
+  if (!add.length) { toast("عيّنات الألوان دي موجودة في السلة فعلاً ✓", ["عرض السلة ←", () => window.everestOpenCart && everestOpenCart()]); return }
+  add.forEach(c => addToCart("sample|" + c, 1, true));
+  track("generate_lead", {lead_type: "colour_sample", colours: add.length, via});
+  toast(`اتضاف للسلة ${num(add.length)} ${add.length === 1 ? "عيّنة" : "عيّنات"} ✓${C.length - add.length > 0 && add.length === SMP_MAX ? ` (أقصى ${num(SMP_MAX)} مرة واحدة)` : ""}`, ["عرض السلة ←", () => window.everestOpenCart && everestOpenCart()]);
+}
 
 /* ---------- نافذة طلب أكتر من لون ---------- */
 function openBuy(codes) {
@@ -571,7 +586,8 @@ function renderProj() {
     <div class="pj-bar">
       ${codes.length ? `<a class="btn btn-wa" target="_blank" rel="noopener" data-pj="wa" href="${esc(wa("مرحباً، ده مشروعي – ألوان شقتي من استوديو إفرست:\n" + projTxt() + "\n" + projUrl()))}">💬 ابعته على واتساب</a>
       <button type="button" class="btn st-ghost" data-pj="link">🔗 انسخ لينك المشروع</button>
-      ${TP.length ? `<button type="button" class="btn btn-primary" data-pj="order">🛒 اطلب ألوان المشروع (${num(codes.length)})</button>` : ""}` : `<p class="muted pj-none">👆 دوس على «＋ اختار لون» في أي أوضة عشان تبدأ.</p>`}
+      ${TP.length ? `<button type="button" class="btn btn-primary" data-pj="order">🛒 اطلب ألوان المشروع (${num(codes.length)})</button>` : ""}
+      <button type="button" class="btn st-ghost" data-pj="samples" title="${esc(smpPrice())}">🎨 عيّنات ألوان المشروع</button>` : `<p class="muted pj-none">👆 دوس على «＋ اختار لون» في أي أوضة عشان تبدأ.</p>`}
       <a class="btn st-ghost" href="./#calc" data-pj="calc">🧮 احسب كميات الشقة</a>
     </div>`;
 }
@@ -620,6 +636,7 @@ $("#stProj").addEventListener("click", e => {
   if (k === "wa") { track("generate_lead", {lead_type: "colour_project"}); logEvent("colour_combo", {details: "مشروع ألوان من الاستوديو:\n" + projTxt()}) }
   if (k === "link") copy(projUrl());
   if (k === "order") openBuy(projCodes());
+  if (k === "samples") orderSamples(projCodes(), "project");
   if (k === "calc") LS.set("everest-calc-mode", "apt");
 });
 

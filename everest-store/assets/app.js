@@ -17,7 +17,7 @@ if (EN) {
   const H = document.documentElement; H.lang = "en"; H.dir = "ltr"; H.classList.add("lang-en", "i18n-wait");
   const unhide = () => H.classList.remove("i18n-wait"); setTimeout(unhide, 4000);
   try {
-    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=5"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=6"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
     window.everestI18n.start();
   } catch (e) { console.warn("English:", e) }
   requestAnimationFrame(unhide);
@@ -416,7 +416,7 @@ function renderCart() {
     const sub = l.sample ? "عيّنة لون" : l.size ? `عبوة ${unitLabel(l.p, l.size)}` : `بال${uBy(l.p.u)}`;
     const isF = !!(l.p && l.size && fxPk(l.p, l.size)), isC = l.p && l.size && (String(l.size).endsWith(CSUF) || isF), col = isC && l.cc ? colByCode(l.cc) : null;
     const cin = isC ? `<div class="ccode"><i style="background:${col ? esc(col.h) : "repeating-linear-gradient(45deg,#eee 0 4px,#fff 4px 8px)"}"></i><input data-cck="${esc(l.k)}" value="${esc(l.cc || "")}" placeholder="اكتب كود اللون (مثلاً 1140)" maxlength="12" autocomplete="off" aria-label="كود اللون"><small>${!l.cc ? (tintable(l.p) ? "اكتب الكود وهيظهر السعر النهائي فوراً" : isF ? "السعر ثابت لأي لون – اكتب الكود بس" : "") : isF ? `✓ ${col ? esc(col.n) + " – " : ""}سعر ثابت` : l.tu != null ? `✓ ${col ? esc(col.n) + " – " : ""}سعر نهائي` : tintable(l.p) ? "اللون ده لسه مش متسعّر أونلاين – هنأكد السعر معاك" : (col ? esc(col.n) : "")}</small></div>` : "";
-    const tag = l.tu != null || (isF && l.cc && l.fixed) ?`<span class="ltag fixed">🎨 لون ${esc(l.cc)} – سعر ثابت</span>` : l.sample && l.byC ? `<span class="ltag tint">🎨 السعر حسب اللون – بنأكده معاك</span>` : l.fixed ? `<span class="ltag fixed">سعر ثابت</span>` : `<span class="ltag tint">${l.p && tinted(l.p, l.size) ? "🎨 يتلوّن – السعر بعد التأكيد" : l.sum == null ? "السعر بعد التأكيد" : "الدفع بعد التأكيد"}</span>`;
+    const tag = l.tu != null || (isF && l.cc && l.fixed) ?`<span class="ltag fixed">🎨 لون ${esc(l.cc)} – سعر ثابت</span>` : l.sample && l.byC ? `<span class="ltag tint">🎨 السعر حسب اللون – بنأكده معاك</span>` : l.sample && l.sum == null ? `<span class="ltag fixed">🎁 عيّنة مجانية</span>` : l.fixed ? `<span class="ltag fixed">سعر ثابت</span>` : `<span class="ltag tint">${l.p && tinted(l.p, l.size) ? "🎨 يتلوّن – السعر بعد التأكيد" : l.sum == null ? "السعر بعد التأكيد" : "الدفع بعد التأكيد"}</span>`;
     return `<div class="ci">${th}<div class="t"><b>${title}</b><small>${sub} · ${l.sum == null ? (l.sample ? (l.byC ? sampleTxt() : "مجاناً") : "السعر عند التأكيد") : fmt(l.sum)}</small>${tag}</div>
       <div class="qty"><button data-k="${esc(l.k)}" data-d="1" aria-label="زيادة">+</button><span>${num(l.n)}</span><button data-k="${esc(l.k)}" data-d="-1" aria-label="نقص">−</button></div>${cin}</div>`;
   }).join("") : `<p style="color:var(--muted);text-align:center;padding:40px 0">السلة فارغة</p>`;
