@@ -17,7 +17,7 @@ if (EN) {
   const H = document.documentElement; H.lang = "en"; H.dir = "ltr"; H.classList.add("lang-en", "i18n-wait");
   const unhide = () => H.classList.remove("i18n-wait"); setTimeout(unhide, 4000);
   try {
-    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=2"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=3"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
     window.everestI18n.start();
   } catch (e) { console.warn("English:", e) }
   requestAnimationFrame(unhide);
@@ -746,6 +746,64 @@ if ($("#swatches") && COLS.length) {
   { const b = $("#cdSample"); if (b && !$("#cdSamplePrice")) b.insertAdjacentHTML("afterend", `<small class="muted" id="cdSamplePrice" style="display:block;margin:-4px 0 10px">سعر العيّنة: <b>${S.sampleByColour === true ? sampleTxt() + " – بنأكده معاك قبل الدفع" : S.samplePrice == null ? "مجاناً" : fmt(S.samplePrice)}</b></small>`) }
   $("#cdSample").onclick = () => { addToCart("sample|" + current.c, 1); track("generate_lead", {lead_type: "colour_sample", colour: current.c}) };
   $("#cdTry").onclick = () => { if (vizSet) vizSet(current); $("#viz").scrollIntoView({behavior: "smooth"}) };
+  /* ===== 📷 طابق لون من صورة: الصورة بتتحلل على جهاز العميل بس وما بتترفعش ===== */
+  {
+    const lab = hex => { let [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92);
+      let x = (r * .4124 + g * .3576 + b * .1805) / .95047, y = r * .2126 + g * .7152 + b * .0722, z = (r * .0193 + g * .1192 + b * .9505) / 1.08883;
+      [x, y, z] = [x, y, z].map(v => v > .008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116); return [116 * y - 16, 500 * (x - y), 200 * (y - z)] };
+    const dE = (a, b) => { /* CIE94 – أقرب لعين الإنسان من الفرق العادي */ const dL = a[0] - b[0], C1 = Math.hypot(a[1], a[2]), C2 = Math.hypot(b[1], b[2]), dC = C1 - C2, dH2 = Math.max(0, (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 - dC * dC);
+      return Math.sqrt(dL * dL + (dC / (1 + .045 * C1)) ** 2 + dH2 / (1 + .015 * C1) ** 2) };
+    let LABS = null; const labs = () => LABS || (LABS = COLS.filter(c => /^#[0-9a-f]{6}$/i.test(c.h)).map(c => ({c, l: lab(c.h)})));
+    const hx = v => v.toString(16).padStart(2, "0");
+    $("#colQ").closest(".search").insertAdjacentHTML("afterend", `<button type="button" class="btn btn-navy btn-sm cm-open" id="cmOpen">📷 طابق لون من صورة</button>`);
+    const open = () => {
+      track("colour_match_open", {});
+      document.body.insertAdjacentHTML("beforeend", `<div class="pmodal cm-modal" id="cmModal" role="dialog" aria-modal="true" aria-label="طابق لون من صورة"><div class="cm-box">
+        <button type="button" class="cm-x" data-cmx aria-label="إغلاق">✕</button>
+        <h3>📷 طابق لون من صورة</h3>
+        <p class="muted cm-hint">صوّر أو ارفع صورة لقماشة، كنبة، سجادة أو أي حاجة عاجباك – والمس المكان اللي لونه عاجبك، وهنطلعلك أقرب ألوان جوتن ليه.</p>
+        <label class="cm-pick"><input type="file" accept="image/*" id="cmFile" hidden><span>📁 اختار صورة أو صوّر</span></label>
+        <div class="cm-stage" id="cmStage" hidden><canvas id="cmCv"></canvas><i class="cm-dot" id="cmDot" hidden></i></div>
+        <p class="muted cm-tap" id="cmTap" hidden>👆 المس أي مكان في الصورة عشان تختار لونه</p>
+        <div id="cmRes"></div>
+        <small class="muted">🔒 الصورة بتتحلل على جهازك بس ومش بتترفع. الألوان على الشاشة والكاميرا تقريبية – اطلب عيّنة قبل التنفيذ.</small>
+      </div></div>`);
+      const M = $("#cmModal"), cv = $("#cmCv"), ctx = cv.getContext("2d", {willReadFrequently: true});
+      const close = () => { M.remove(); document.removeEventListener("keydown", esc_) }, esc_ = e => { if (e.key === "Escape") close() };
+      document.addEventListener("keydown", esc_);
+      M.addEventListener("click", e => { if (e.target === M || e.target.closest("[data-cmx]")) close() });
+      const pickAt = (x, y) => {
+        const R = 4, x0 = Math.max(0, Math.round(x) - R), y0 = Math.max(0, Math.round(y) - R), w = Math.min(cv.width - x0, R * 2 + 1), h = Math.min(cv.height - y0, R * 2 + 1);
+        const d = ctx.getImageData(x0, y0, w, h).data; let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++ }
+        const hex = "#" + [r, g, b].map(v => hx(Math.round(v / n))).join(""), L = lab(hex);
+        const top = labs().map(o => ({c: o.c, d: dE(L, o.l)})).sort((a, b) => a.d - b.d).slice(0, 3);
+        const dot = $("#cmDot"); dot.hidden = false; dot.style.left = (x / cv.width * 100) + "%"; dot.style.top = (y / cv.height * 100) + "%"; dot.style.background = hex;
+        const tag = d => d < 2 ? ["cm-ok", "مطابق جداً"] : d < 5 ? ["cm-near", "قريب"] : ["cm-far", "أقرب لون متاح"];
+        $("#cmRes").innerHTML = `<div class="cm-you"><i style="background:${hex}"></i><span>اللون اللي اخترته</span></div>
+          <div class="cm-list">${top.map(({c, d}) => { const [k, t] = tag(d); return `<div class="cm-item"><i style="background:${esc(c.h)}"></i><div class="cm-txt"><b>${esc(c.n)}</b><span>كود ${esc(c.c)}</span><em class="${k}">${t}</em></div>
+            <div class="cm-acts"><button type="button" class="btn btn-navy btn-sm" data-cmshow="${esc(c.c)}">شوفه</button><button type="button" class="btn btn-sm cm-smp" data-cmsmp="${esc(c.c)}">🎨 عيّنة</button><a class="btn btn-sm cm-st" href="${BASE}studio.html?c=${encodeURIComponent(c.c)}">جرّبه على صورتك</a></div></div>` }).join("")}</div>`;
+        track("colour_match_pick", {best: top[0] && top[0].c.c});
+      };
+      const onTap = e => { const r = cv.getBoundingClientRect(), p = e.touches ? e.touches[0] : e; pickAt((p.clientX - r.left) / r.width * cv.width, (p.clientY - r.top) / r.height * cv.height) };
+      cv.addEventListener("click", onTap);
+      $("#cmRes").addEventListener("click", e => {
+        const s = e.target.closest("[data-cmshow]"), m = e.target.closest("[data-cmsmp]");
+        if (s) { const c = colByCode(s.dataset.cmshow); close(); fam = "all"; cq = c.c; $("#colQ").value = c.c; setFam("all"); detail(c); $("#colDetail").scrollIntoView({behavior: "smooth", block: "center"}) }
+        if (m) { addToCart("sample|" + m.dataset.cmsmp, 1); track("generate_lead", {lead_type: "colour_sample", colour: m.dataset.cmsmp, via: "photo_match"}) }
+      });
+      $("#cmFile").addEventListener("change", e => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        if (!/^image\//.test(f.type)) return toast("اختار صورة من فضلك");
+        const url = URL.createObjectURL(f), img = new Image();
+        img.onload = () => { const k = Math.min(1, 900 / Math.max(img.width, img.height)); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); ctx.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+          $("#cmStage").hidden = false; $("#cmTap").hidden = false; $(".cm-pick span").textContent = "🔄 غيّر الصورة"; pickAt(cv.width / 2, cv.height / 2) };
+        img.onerror = () => { URL.revokeObjectURL(url); toast("الصورة دي مش هتنفع – جرّب صورة تانية") };
+        img.src = url;
+      });
+    };
+    $("#cmOpen").onclick = open;
+  }
   render(); detail(current);
 }
 
