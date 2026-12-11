@@ -782,7 +782,7 @@ if ($("#swatches") && COLS.length) {
         const tag = d => d < 2 ? ["cm-ok", "مطابق جداً"] : d < 5 ? ["cm-near", "قريب"] : ["cm-far", "أقرب لون متاح"];
         $("#cmRes").innerHTML = `<div class="cm-you"><i style="background:${hex}"></i><span>اللون اللي اخترته</span></div>
           <div class="cm-list">${top.map(({c, d}) => { const [k, t] = tag(d); return `<div class="cm-item"><i style="background:${esc(c.h)}"></i><div class="cm-txt"><b>${esc(c.n)}</b><span>كود ${esc(c.c)}</span><em class="${k}">${t}</em></div>
-            <div class="cm-acts"><button type="button" class="btn btn-navy btn-sm" data-cmshow="${esc(c.c)}">شوفه</button><button type="button" class="btn btn-sm cm-smp" data-cmsmp="${esc(c.c)}">🎨 عيّنة</button><a class="btn btn-sm cm-st" href="${BASE}studio.html?c=${encodeURIComponent(c.c)}">جرّبه على صورتك</a></div></div>` }).join("")}</div>`;
+            <div class="cm-acts"><button type="button" class="btn btn-navy btn-sm" data-cmshow="${esc(c.c)}">شوفه</button><button type="button" class="btn btn-sm cm-smp" data-cmsmp="${esc(c.c)}">🎨 عيّنة</button><a class="btn btn-sm cm-st" href="${BASE}studio.html?tab=viz&c=${encodeURIComponent(c.c)}">جرّبه على صورتك</a></div></div>` }).join("")}</div>`;
         track("colour_match_pick", {best: top[0] && top[0].c.c});
       };
       const onTap = e => { const r = cv.getBoundingClientRect(), p = e.touches ? e.touches[0] : e; pickAt((p.clientX - r.left) / r.width * cv.width, (p.clientY - r.top) / r.height * cv.height) };
@@ -819,6 +819,7 @@ if ($("#palette")) {
     $("#wall").setAttribute("fill", w.h); $("#accentWall").setAttribute("fill", a.h);
     $("#pw").style.background = w.h; $("#pwn").textContent = `${w.n} ${w.c}`; $("#pa").style.background = a.h; $("#pan").textContent = `${a.n} ${a.c}`;
     $("#vizWa").href = wa(`مرحباً، أرغب في تنسيق ألوان جوتن:\nلون الجدران: ${w.n} (كود ${w.c})\nالحائط المميز: ${a.n} (كود ${a.c})`);
+    { const st = $("#viz a[href^='studio.html?tab=viz']"); if (st) st.href = "studio.html?tab=viz&c=" + encodeURIComponent((target === "wall" ? w : a).c) }
   };
   vizSet = c => { if (!palette.some(x => x.c === c.c)) palette = [c, ...palette].slice(0, 20); picks[target] = c; renderViz() };
   $("#palette").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (!b) return; picks[target] = palette.find(c => c.c === b.dataset.c); renderViz() });
