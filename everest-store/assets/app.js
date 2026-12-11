@@ -17,7 +17,7 @@ if (EN) {
   const H = document.documentElement; H.lang = "en"; H.dir = "ltr"; H.classList.add("lang-en", "i18n-wait");
   const unhide = () => H.classList.remove("i18n-wait"); setTimeout(unhide, 4000);
   try {
-    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=6"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=7"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
     window.everestI18n.start();
   } catch (e) { console.warn("English:", e) }
   requestAnimationFrame(unhide);
@@ -373,6 +373,17 @@ if (!METHOD_NAME[PAYSTATE.method] && METHODS[0]) PAYSTATE.method = METHODS[0][0]
 /* التوصيل: سعر ثابت لكل منطقة من اللوحة (settings.delivery = {zones: [{n, p}], free, pickup}) – السيرفر بيحسبه بنفس الطريقة */
 const DLV = () => { const d = S.delivery; return d && Array.isArray(d.zones) && d.zones.some(z => z && z.n) ? d : null };
 let ZONE = store.get("everest-zone", "");
+/* ميعاد التوصيل المفضّل: بيتكتب في تفاصيل الطلب (مفيش تغيير في قاعدة البيانات)
+   الإعدادات اختيارية من settings.slots = {days: 7, from: 1, off: [5], periods: ["..."], off_msg} */
+const SLOTS = () => { const s = S.slots || {}; if (s.enabled === false) return null;
+  return {days: Math.min(14, Math.max(1, +s.days || 7)), from: Math.min(3, Math.max(0, s.from == null ? 1 : +s.from)), off: Array.isArray(s.off) ? s.off.map(Number) : [5],   /* 5 = الجمعة */
+    periods: Array.isArray(s.periods) && s.periods.filter(Boolean).length ? s.periods.filter(Boolean).map(String) : ["الصبح", "بعد الضهر", "بالليل"]} };
+const slotDays = () => { const C = SLOTS(); if (!C) return []; const out = [], d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + C.from);
+  for (let i = 0; out.length < C.days && i < 30; i++, d.setDate(d.getDate() + 1)) if (!C.off.includes(d.getDay())) out.push(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
+  return out };
+const dayLbl = (iso, loc) => { const [y, m, dd] = iso.split("-").map(Number); return new Date(y, m - 1, dd, 12).toLocaleDateString(loc || LOC, {weekday: "long", day: "numeric", month: "long"}) };
+let SLOT = store.get("everest-slot", {d: "", p: ""}); if (!SLOT || typeof SLOT !== "object") SLOT = {d: "", p: ""};
+const slotTxt = () => { const C = SLOTS(); if (!C || !SLOT.d || !slotDays().includes(SLOT.d)) return ""; return `${ZONE === "__p" ? "ميعاد الاستلام المفضّل" : "ميعاد التوصيل المفضّل"}: ${dayLbl(SLOT.d, "ar-EG")}${SLOT.p && C.periods.includes(SLOT.p) ? " – " + SLOT.p : ""}` };
 function dlvFee(T) {
   const d = DLV(); if (!d) return null;
   if (ZONE === "__o") return {other: true};
@@ -437,6 +448,19 @@ function renderCart() {
       const sel = $("#oZone"); if ([...sel.options].some(o => o.value === ZONE)) sel.value = ZONE; else ZONE = "";
       sel.addEventListener("change", () => { ZONE = sel.value; store.set("everest-zone", ZONE); sel.style.borderColor = ""; renderCart() });
     } }
+  /* ميعاد التوصيل المفضّل (اختياري) */
+  { const C = SLOTS(), ad = $("#oAddr"), ad0 = ad && ad.closest(".field"), D = slotDays();
+    if (C && ad0 && !MT && !$("#slotF")) {
+      ad0.insertAdjacentHTML("afterend", `<div class="field full slot-f" id="slotF"><label id="slotL">ميعاد التوصيل المفضّل <small class="muted">(اختياري)</small></label><div class="slot-2"><select id="oDay" aria-labelledby="slotL"><option value="">أقرب ميعاد متاح</option>${D.map(d => `<option value="${d}">${esc(dayLbl(d))}</option>`).join("")}</select><select id="oPer" aria-label="الفترة"><option value="">أي وقت</option>${C.periods.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("")}</select></div><small class="muted slot-n">هنأكد الميعاد معاك على واتساب.</small></div>`);
+      const dS = $("#oDay"), pS = $("#oPer");
+      if (D.includes(SLOT.d)) dS.value = SLOT.d; else SLOT.d = "";
+      if (C.periods.includes(SLOT.p)) pS.value = SLOT.p; else SLOT.p = "";
+      pS.disabled = !SLOT.d;
+      const upd = () => { SLOT = {d: dS.value, p: dS.value ? pS.value : ""}; if (!dS.value) pS.value = ""; pS.disabled = !dS.value; store.set("everest-slot", SLOT) };
+      dS.addEventListener("change", upd); pS.addEventListener("change", upd);
+    }
+    const sl = $("#slotL"); if (sl && sl.firstChild) sl.firstChild.nodeValue = ZONE === "__p" ? "ميعاد الاستلام المفضّل " : "ميعاد التوصيل المفضّل ";
+    const sf = $("#slotF"); if (sf) sf.hidden = !T.L.length; }
   $("#total").textContent = fmt(T.tot + FEE); $("#cartCount").textContent = num(T.cnt); { const fc = $("#fcart"); if (fc) { fc.hidden = !T.cnt; fc.querySelector("b").textContent = num(T.cnt) } } $("#totNote").style.display = T.unknown ? "block" : "none";
   const pb = $("#payBox"); if (pb) pb.innerHTML = payBoxHTML(T);
   const due = dueNow(T), btn = $("#checkout");
@@ -532,6 +556,7 @@ if ($("#items")) {
     if (F && F.none && !MT) { const z = $("#oZone"); if (z) { z.style.borderColor = "#b5179e"; z.focus() } return toast("من فضلك اختار منطقة التوصيل") }
     const dlvTxt = !F ? "" : F.pick ? "الاستلام: من المحل" : F.other ? "التوصيل: منطقة تانية – هيتأكد" : `التوصيل (${ZONE}): ${FEE ? fmt(FEE) : "مجاناً"}`;
     const no = orderNo(), method = PAYSTATE.method, due = dueNow(T);
+    const sTxt = slotTxt();
     /* السعر بيتحفظ مع الطلب وقت عمله – لو الأسعار اتغيرت بعدين الطلب بيفضل بسعره */
     const lines = T.L.map(l => (l.sample ? `• عيّنة لون ${l.code} ${l.name} × ${l.n}` : `• ${l.p.ar} — ${l.size ? `عبوة ${unitLabel(l.p, l.size)}${l.cc ? " كود " + l.cc : ""} × ${l.n}` : `${l.n} ${l.p.u}`}`) + ` = ${l.sum == null ? "السعر عند التأكيد" : fmt(l.sum)} ${l.fixed ? "[سعر ثابت]" : "[بعد التأكيد]"}`);
     const color = $("#oColor").value.trim();
@@ -540,11 +565,11 @@ if ($("#items")) {
       const m2 = `أهلاً، عايز أطلب من متجر إفرست 🛒\n\n${lines.join("\n")}\n\nالمجموع التقريبي: ${fmt(T.sub)}${color ? `\nكود اللون: ${color}` : ""}\n\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${addr || "-"}`;
       window.open(wa(m2), "_blank"); const h = $("#checkoutHint"); if (h) h.textContent = "⏳ الطلب أونلاين متوقف مؤقتاً – كمّل طلبك على واتساب وهنرد عليك."; return;
     }
-    const msg = `طلب جديد من متجر إفرست 🛒\nرقم الطلب: ${no}\n\n${lines.join("\n")}\n\nالمجموع: ${fmt(T.sub)}${DISC() ? `\nخصم ${DISC().label}${DISC().code ? ` (${DISC().code})` : ""}: − ${fmt(T.d)}` : ""}${dlvTxt ? "\n" + dlvTxt : ""}\nالإجمالي التقريبي: ${fmt(T.tot + FEE)}${T.unknown ? " + منتجات سعرها عند التأكيد" : ""}${color ? `\nكود اللون: ${color}` : ""}\n${payTxt}\n\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${addr || "-"}`;
+    const msg = `طلب جديد من متجر إفرست 🛒\nرقم الطلب: ${no}\n\n${lines.join("\n")}\n\nالمجموع: ${fmt(T.sub)}${DISC() ? `\nخصم ${DISC().label}${DISC().code ? ` (${DISC().code})` : ""}: − ${fmt(T.d)}` : ""}${dlvTxt ? "\n" + dlvTxt : ""}${sTxt ? "\n" + sTxt : ""}\nالإجمالي التقريبي: ${fmt(T.tot + FEE)}${T.unknown ? " + منتجات سعرها عند التأكيد" : ""}${color ? `\nكود اللون: ${color}` : ""}\n${payTxt}\n\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${addr || "-"}`;
     track("begin_checkout", {currency: "EGP", value: T.tot + FEE, coupon: disc ? disc.code : undefined, payment_type: method, items: gaItems(T.L)});
     sending = true; $("#checkout").disabled = true; $("#checkout").textContent = "جاري إرسال الطلب…";
     const saved = await logEvent("order", {name, phone, area: [F && F.fee != null && !F.pick ? ZONE : "", addr].filter(Boolean).join(" – "), total: T.tot + FEE,
-      details: `رقم الطلب: ${no}\n${lines.join("\n")}` + (dlvTxt ? "\n" + dlvTxt : "") + (window.everestRef && everestRef() ? `\nرقم الداعم: ${everestRef()}` : "") + (DISC() ? `\n${DISC().code ? "كود خصم: " + DISC().code : DISC().label} (${DISC().percent}٪)` : "") + (color ? `\nكود اللون: ${color}` : "") + `\n${payTxt}`,
+      details: `رقم الطلب: ${no}\n${lines.join("\n")}` + (dlvTxt ? "\n" + dlvTxt : "") + (sTxt ? "\n" + sTxt : "") + (window.everestRef && everestRef() ? `\nرقم الداعم: ${everestRef()}` : "") + (DISC() ? `\n${DISC().code ? "كود خصم: " + DISC().code : DISC().label} (${DISC().percent}٪)` : "") + (color ? `\nكود اللون: ${color}` : "") + `\n${payTxt}`,
       pay: {zone: F && !F.none ? ZONE : null, ref: (window.everestRef && everestRef()) || null, items: T.L.map(l => { const i = l.k.indexOf("|"); return Object.assign({id: l.k.slice(0, i), k: l.sample ? l.code : l.size || "", n: l.n}, l.cc ? {c: l.cc} : {}) }), code: disc ? disc.code : null, no, mode: T.mode, method, split: T.mode === "mixed" ? PAYSTATE.split : null, due_now: due, fixed: T.fixedNet, pending_items: T.pendN, status: "لم يدفع", paid: 0, final: T.unknown || T.mode !== "instant" || (F && F.fee == null) ? null : T.tot + FEE}});
     sending = false; $("#checkout").disabled = false;
     /* لو الطلب ما اتسجلش: مانقولش "تم الاستلام" ومانطلبش فلوس، والسلة بتفضل زي ما هي */
@@ -553,6 +578,7 @@ if ($("#items")) {
     /* الطلب اتسجّل: «شراء» لجوجل وفيسبوك (عشان الإعلانات تتعلم مين بيشتري) */
     track("purchase", {transaction_id: no, currency: "EGP", value: T.tot + FEE, shipping: FEE, coupon: disc ? disc.code : undefined, items: gaItems(T.L)});
     showSuccess({no, due, method, mode: T.mode, msg});
+    SLOT = {d: "", p: ""}; store.set("everest-slot", SLOT); { const x = $("#slotF"); if (x) x.remove() }
     cart = {}; disc = null; REFD = null; refKey = ""; $("#codeIn").value = ""; save(); renderCart();
   };
   renderCart();

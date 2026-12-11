@@ -1311,3 +1311,9 @@ html[dir=rtl] .cm-dot{transform:translate(-50%,-50%)}
 .cm-smp,.cm-st{border:1px solid var(--line);background:#fff;color:var(--e-navy)}
 .cm-smp:hover,.cm-st:hover{border-color:var(--e-gold)}
 @media (max-width:640px){.cm-open{flex:1 1 100%;order:3}.cm-box{padding:20px 14px}}
+/* ===== ميعاد التوصيل المفضّل (السلة) ===== */
+.slot-2{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
+.slot-f select:disabled{opacity:.55;background:#f5f5f3}
+.slot-f label small{font-weight:400;font-size:12px}
+.slot-n{display:block;font-size:12px;margin-top:4px}
+@media (max-width:480px){.slot-2{grid-template-columns:1fr}}
