@@ -178,3 +178,13 @@
 .pj-arow b{flex:1;color:var(--e-navy,#0b2a4a)}
 .pj-arow .btn,.pj-newr{border-radius:10px}
 @media (max-width:640px){.pj-rooms{grid-template-columns:1fr}.pj-add{min-height:64px}.pj-bar .btn{flex:1 1 100%}}
+/* ===== 🏗️ أكتر من مشروع ===== */
+.pj-pbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px}
+.pj-pbar label{font-weight:700;color:var(--e-navy,#0b2a4a)}
+.pj-pbar select,.pj-pbar input{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:15px;min-width:0}
+.pj-pbar select{flex:0 1 220px;font-weight:700}
+.pj-pbar input{flex:1 1 200px;max-width:300px}
+.pj-pbar .btn{border-radius:10px}
+.pj-delp{color:#9a3b32}
+.pj-pro{font-size:13px;margin:0 0 12px}
+@media (max-width:640px){.pj-pbar select,.pj-pbar input{flex:1 1 100%;max-width:none}.pj-pbar label{display:none}}

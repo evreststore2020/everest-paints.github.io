@@ -17,7 +17,7 @@ if (EN) {
   const H = document.documentElement; H.lang = "en"; H.dir = "ltr"; H.classList.add("lang-en", "i18n-wait");
   const unhide = () => H.classList.remove("i18n-wait"); setTimeout(unhide, 4000);
   try {
-    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=7"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=8"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
     window.everestI18n.start();
   } catch (e) { console.warn("English:", e) }
   requestAnimationFrame(unhide);
@@ -78,6 +78,8 @@ const regd = () => { const c = store.get("everest-customer", null); return !!(c 
 /* لينك جوجل شوبينج (صفحة منتج فيها ?pack=) لازم يظهر فيه السعر حتى لو «إخفاء الأسعار» شغّال – شرط جوجل */
 const FEEDV = /\/(product\.html|p\/[^/]+\.html)$/.test(location.pathname) && new URLSearchParams(location.search).has("pack");
 const PLOCK = () => S.hidePrices === true && !preview && !regd() && !FEEDV;
+/* منتجات «خلصانة حالياً» من اللوحة (settings.oos) – بتظهر بزرار «نبّهني لما يتوفر» */
+const OOS = p => !!p && Array.isArray(S.oos) && S.oos.includes(p.id);
 const plockTxt = () => { const w = S.welcome || {}; return "🔒 سجّل وشوف السعر" + (w.on && w.code && +w.pct > 0 ? ` – وخد خصم ${num(w.pct)}٪` : "") };
 if (PLOCK()) document.documentElement.classList.add("price-lock");
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-plock]"); if (b) { e.preventDefault(); e.stopPropagation(); window.everestLogin && window.everestLogin() } }, true);
@@ -176,6 +178,40 @@ const sampleTxt = () => !PLOCK() && S.samplePrice != null && +S.samplePrice > 0 
 const defKey = p => { const L = PK(p); if (!L.length) return ""; const W = L.filter(k => isWhite(k) && k.p != null), A = (W.length ? W : L).slice().sort((a, b) => b.s - a.s); return pkKey(A[0]) };
 const pageUrl = p => PAGES && !PAGES.has(p.id) ? `${BASE}product.html?id=${encodeURIComponent(p.id)}` : `${BASE}p/${p.id}.html`;
 /* تسجيل الطلبات والحجوزات في جوجل شيت (لو مربوط) */
+/* «نبّهني لما يتوفر»: بيتسجل كـ«تواصل» في الطلبات (مفيش جدول جديد) */
+const NT_K = "everest-notify";
+function notifyMe(p) {
+  if (!p) return; const pn = EN && p.en ? p.en : p.ar;
+  const done = store.get(NT_K, []) || [];
+  if (done.includes(p.id)) { toast(`طلبك متسجّل – هنبلّغك أول ما ${pn} يتوفر ✓`); return }
+  const me = store.get("everest-customer", null) || {};
+  let box = $("#ntModal");
+  if (!box) {
+    document.body.insertAdjacentHTML("beforeend", `<div class="amodal nt-m" id="ntModal" hidden><div class="abox" role="dialog" aria-modal="true" aria-labelledby="ntT"><button class="aclose" type="button" data-ntx aria-label="إغلاق">✕</button><div id="ntBody"></div></div></div>`);
+    box = $("#ntModal"); box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-ntx]")) box.hidden = true });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !box.hidden) box.hidden = true });
+  }
+  $("#ntBody").innerHTML = `<h3 id="ntT">🔔 نبّهني لما يتوفر</h3>
+    <p class="muted nt-p"><b>${esc(pn)}</b> خلصان حالياً. سيب رقمك وهنبعتلك على واتساب أول ما يرجع.</p>
+    <form id="ntF" class="nt-f" novalidate>
+      <div class="field"><label for="ntN">الاسم</label><input id="ntN" name="name" maxlength="80" autocomplete="name" value="${esc(me.name || "")}"></div>
+      <div class="field"><label for="ntP">رقم الموبايل (واتساب) <b class="req">*</b></label><input id="ntP" name="phone" type="tel" dir="ltr" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="01xxxxxxxxx" value="${esc(me.phone || "")}"></div>
+      <button class="btn btn-primary" type="submit">🔔 نبّهني</button>
+    </form>`;
+  box.hidden = false;
+  $("#ntF").onsubmit = async e => {
+    e.preventDefault();
+    const F = new FormData(e.target), ph = String(F.get("phone") || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^\d+]/g, "");
+    if (ph.replace(/\D/g, "").length < 10) { toast("اكتب رقم موبايل صحيح"); $("#ntP").focus(); return }
+    const b = e.target.querySelector("button"); b.disabled = true;
+    const ok = await logEvent("contact", {name: F.get("name"), phone: ph, details: `🔔 نبّهني لما يتوفر: ${p.ar} (${p.id})`});
+    b.disabled = false;
+    if (!ok && SB && !preview) { toast("ما اتسجلش – جرّب تاني أو كلمنا واتساب"); return }
+    store.set(NT_K, [...new Set([...done, p.id])].slice(-50)); box.hidden = true;
+    track("generate_lead", {lead_type: "back_in_stock", product: p.id});
+    toast(`تمام ✓ هنبلّغك أول ما ${pn} يتوفر`);
+  };
+}
 function logEvent(type, o = {}) {
   if (!SB) return Promise.resolve(false);
   const clip = (v, n) => v == null || v === "" ? null : String(v).trim().slice(0, n);
@@ -333,6 +369,7 @@ async function refCheck() {
 }
 document.addEventListener("change", e => { if (e.target && e.target.id === "oPhone") renderCart() });
 function addToCart(key, n, silent) {
+  if (n > 0) { const p0 = byId(key.split("|")[0]); if (OOS(p0)) { notifyMe(p0); return } }
   if (n > 0 && PLOCK()) { toast("سجّل الأول علشان تشوف الأسعار وتطلب 🙂"); window.everestLogin && window.everestLogin(); return }
   cart[key] = (cart[key] || 0) + n; if (cart[key] <= 0) delete cart[key]; save(); renderCart();
   if (n > 0) { const [id, s] = key.split("|"); const p = byId(id); track("add_to_cart", {currency: "EGP", value: p ? (packPrice(p, s || null) || 0) * n : 0, items: [{item_id: id, item_name: p ? p.en : "colour sample " + s}]}); if (!silent) toast("تمت الإضافة للسلة ✓", ["عرض السلة ←", () => window.everestOpenCart && window.everestOpenCart()]) }
@@ -427,7 +464,7 @@ function renderCart() {
     const sub = l.sample ? "عيّنة لون" : l.size ? `عبوة ${unitLabel(l.p, l.size)}` : `بال${uBy(l.p.u)}`;
     const isF = !!(l.p && l.size && fxPk(l.p, l.size)), isC = l.p && l.size && (String(l.size).endsWith(CSUF) || isF), col = isC && l.cc ? colByCode(l.cc) : null;
     const cin = isC ? `<div class="ccode"><i style="background:${col ? esc(col.h) : "repeating-linear-gradient(45deg,#eee 0 4px,#fff 4px 8px)"}"></i><input data-cck="${esc(l.k)}" value="${esc(l.cc || "")}" placeholder="اكتب كود اللون (مثلاً 1140)" maxlength="12" autocomplete="off" aria-label="كود اللون"><small>${!l.cc ? (tintable(l.p) ? "اكتب الكود وهيظهر السعر النهائي فوراً" : isF ? "السعر ثابت لأي لون – اكتب الكود بس" : "") : isF ? `✓ ${col ? esc(col.n) + " – " : ""}سعر ثابت` : l.tu != null ? `✓ ${col ? esc(col.n) + " – " : ""}سعر نهائي` : tintable(l.p) ? "اللون ده لسه مش متسعّر أونلاين – هنأكد السعر معاك" : (col ? esc(col.n) : "")}</small></div>` : "";
-    const tag = l.tu != null || (isF && l.cc && l.fixed) ?`<span class="ltag fixed">🎨 لون ${esc(l.cc)} – سعر ثابت</span>` : l.sample && l.byC ? `<span class="ltag tint">🎨 السعر حسب اللون – بنأكده معاك</span>` : l.sample && l.sum == null ? `<span class="ltag fixed">🎁 عيّنة مجانية</span>` : l.fixed ? `<span class="ltag fixed">سعر ثابت</span>` : `<span class="ltag tint">${l.p && tinted(l.p, l.size) ? "🎨 يتلوّن – السعر بعد التأكيد" : l.sum == null ? "السعر بعد التأكيد" : "الدفع بعد التأكيد"}</span>`;
+    const tag = l.p && OOS(l.p) ? '<span class="ltag oos">⛔ خلصان حالياً – شيله من السلة</span>' : l.tu != null || (isF && l.cc && l.fixed) ?`<span class="ltag fixed">🎨 لون ${esc(l.cc)} – سعر ثابت</span>` : l.sample && l.byC ? `<span class="ltag tint">🎨 السعر حسب اللون – بنأكده معاك</span>` : l.sample && l.sum == null ? `<span class="ltag fixed">🎁 عيّنة مجانية</span>` : l.fixed ? `<span class="ltag fixed">سعر ثابت</span>` : `<span class="ltag tint">${l.p && tinted(l.p, l.size) ? "🎨 يتلوّن – السعر بعد التأكيد" : l.sum == null ? "السعر بعد التأكيد" : "الدفع بعد التأكيد"}</span>`;
     return `<div class="ci">${th}<div class="t"><b>${title}</b><small>${sub} · ${l.sum == null ? (l.sample ? (l.byC ? sampleTxt() : "مجاناً") : "السعر عند التأكيد") : fmt(l.sum)}</small>${tag}</div>
       <div class="qty"><button data-k="${esc(l.k)}" data-d="1" aria-label="زيادة">+</button><span>${num(l.n)}</span><button data-k="${esc(l.k)}" data-d="-1" aria-label="نقص">−</button></div>${cin}</div>`;
   }).join("") : `<p style="color:var(--muted);text-align:center;padding:40px 0">السلة فارغة</p>`;
@@ -501,6 +538,7 @@ function showSuccess(o) {
     ${payCard}${later}
     ${online ? `<a class="os-link" href="${wa(o.msg)}" target="_blank" rel="noopener">ابعت تفاصيل الطلب كاملة على واتساب</a>` : ""}
     <a class="os-link" href="#track">📦 تابع حالة طلبك في أي وقت</a>
+      <a class="os-link" href="#myorders">📒 طلباتي وألواني (اتحفظ على جهازك)</a>
     <button class="os-close" type="button">متابعة التسوق</button>
   </div>`;
   $("#drawer").appendChild(box);
@@ -550,6 +588,7 @@ if ($("#items")) {
   $("#checkout").onclick = async () => {
     if (sending) return;
     const T = totals(); if (!T.L.length) return toast("السلة فارغة");
+    { const o = T.L.find(l => l.p && OOS(l.p)); if (o) return toast(`${EN && o.p.en ? o.p.en : o.p.ar} خلصان حالياً – شيله من السلة الأول`) }
     const name = $("#oName").value.trim(), phone = $("#oPhone").value.trim(), addr = $("#oAddr").value.trim();
     if (!name || !phone) return toast("من فضلك اكتب الاسم ورقم الهاتف");
     const F = dlvFee(T), FEE = F && F.fee != null ? F.fee : 0;
@@ -575,6 +614,10 @@ if ($("#items")) {
     /* لو الطلب ما اتسجلش: مانقولش "تم الاستلام" ومانطلبش فلوس، والسلة بتفضل زي ما هي */
     if (!saved) { renderCart(); toast("الطلب ما اتسجلش – ابعته لينا على واتساب"); const h = $("#checkoutHint"); if (h) h.innerHTML = `⚠ الطلب ما اتسجلش. <a class="os-link" href="${wa(msg)}" target="_blank" rel="noopener">ابعته على واتساب</a> واستنى ردنا قبل أي تحويل.`; return }
     store.set("everest-last-order", {no, phone});
+    /* سجل «طلباتي وألواني» على جهاز العميل */
+    try { const H = store.get("everest-my-orders", []) || []; H.unshift({no, phone, at: Date.now(), total: T.tot + FEE, unknown: !!T.unknown, color,
+      items: T.L.map(l => l.sample ? {k: "sample|" + l.code, t: "عيّنة لون", c: l.code, n: l.n} : {k: l.k, t: l.p.ar, pk: l.size ? unitLabel(l.p, l.size) : "", c: l.cc || "", n: l.n})});
+      store.set("everest-my-orders", H.slice(0, 30)) } catch (e) {}
     /* الطلب اتسجّل: «شراء» لجوجل وفيسبوك (عشان الإعلانات تتعلم مين بيشتري) */
     track("purchase", {transaction_id: no, currency: "EGP", value: T.tot + FEE, shipping: FEE, coupon: disc ? disc.code : undefined, items: gaItems(T.L)});
     showSuccess({no, due, method, mode: T.mode, msg});
@@ -661,14 +704,14 @@ let CMP = (store.get(CMP_K, []) || []).filter(id => byId(id)).slice(0, 3);
 const cmpBtn = p => `<button type="button" class="cmp-b ${CMP.includes(p.id) ? "on" : ""}" data-cmp="${esc(p.id)}" aria-pressed="${CMP.includes(p.id)}" title="قارن">⇄<span>قارن</span></button>`;
 const cardHTML = p => `
       <article class="card" data-id="${p.id}">${cmpBtn(p)}
-        <a class="vis" href="${pageUrl(p)}">${p.best ? '<span class="tag">الأكثر طلباً</span>' : p.isNew ? '<span class="tag">جديد</span>' : ""}${thumb(p)}</a>
+        <a class="vis" href="${pageUrl(p)}">${OOS(p) ? '<span class="tag oos">خلصان حالياً</span>' : p.best ? '<span class="tag">الأكثر طلباً</span>' : p.isNew ? '<span class="tag">جديد</span>' : ""}${thumb(p)}</a>
         <div class="body">
           <div class="line">${isJ(p) ? esc(p.line) : esc(brandOf(p)) + (p.line && p.line !== brandOf(p) ? " · " + esc(p.line) : "")}</div>
           <h3><a href="${pageUrl(p)}">${esc(p.ar)}</a></h3><div class="en">${esc(p.en)}</div>
           <div class="feats">${(p.f || []).map(x => `<span>${esc(x)}</span>`).join("")}</div>
           <div class="sizes">${sizesHTML(p)}</div>${colorHTML(p)}
           <div class="links"><a class="spec" href="${pageUrl(p)}">التفاصيل</a>${p.url ? `<a class="spec" href="${J + p.url}" target="_blank" rel="noopener">المواصفات على موقع جوتن ↗</a>` : ""}</div>
-          <div class="foot">${cardPrice(p)}<button class="add" data-add>${!hasPrice(p) ? "أضف لطلب السعر" : "أضف للسلة"}</button></div>
+          <div class="foot">${cardPrice(p)}${OOS(p) ? '<button class="add oos-b" data-add>🔔 نبّهني لما يتوفر</button>' : `<button class="add" data-add>${!hasPrice(p) ? "أضف لطلب السعر" : "أضف للسلة"}</button>`}</div>
         </div>
       </article>`;
 /* نقرات بطاقات المنتجات في أي مكان (الشبكة أو السلايدر) */
@@ -681,7 +724,7 @@ document.addEventListener("click", e => {
     $$(`.card[data-id="${p.id}"]`).forEach(c => { c.querySelectorAll("[data-pack]").forEach(x => x.classList.toggle("on", x.dataset.pack === sel[p.id])); c.querySelectorAll("[data-color]").forEach(x => x.classList.toggle("on", (x.dataset.color === "1") === !!colorOn[p.id])); c.querySelector(".foot .price").outerHTML = cardPrice(p) });
     return;
   }
-  if (e.target.closest("[data-add]")) addSel(p);
+  if (e.target.closest("[data-add]")) { if (OOS(p)) notifyMe(p); else addSel(p) }
 });
 if ($("#bestSlider")) {
   const best = [...P.filter(p => p.best), ...P.filter(p => !p.best && SRC(p))].slice(0, 8);
@@ -1282,6 +1325,45 @@ function openTrack() {
 }
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href$="#track"]'); if (a) { e.preventDefault(); openTrack() } });
 if (location.hash === "#track") setTimeout(openTrack, 300);
+/* ---------- 📒 طلباتي وألواني: سجل الطلبات وأكواد الألوان على جهاز العميل ---------- */
+{
+  const MK = "everest-my-orders";
+  const dt = t => new Date(t).toLocaleDateString(LOC, {day: "numeric", month: "long", year: "numeric"});
+  const codesOf = H => { const m = new Map(); H.forEach(o => (o.items || []).forEach(i => { const c = i.c && colByCode(i.c); if (c && !m.has(c.c)) m.set(c.c, {c, at: o.at, no: o.no}) })); return [...m.values()] };
+  const openMy = () => {
+    const H = (store.get(MK, []) || []).filter(o => o && o.no);
+    let box = $("#myModal");
+    if (!box) {
+      document.body.insertAdjacentHTML("beforeend", `<div class="amodal my-m" id="myModal" hidden><div class="abox" role="dialog" aria-modal="true" aria-labelledby="myT"><button class="aclose" type="button" data-myx aria-label="إغلاق">✕</button><div id="myBody"></div></div></div>`);
+      box = $("#myModal");
+      box.addEventListener("click", e => {
+        if (e.target === box || e.target.closest("[data-myx]")) { box.hidden = true; return }
+        const r = e.target.closest("[data-myre]"); if (r) { const o = (store.get(MK, []) || []).find(x => x.no === r.dataset.myre); if (!o) return; let k = 0; (o.items || []).forEach(i => { const p = byId(String(i.k).split("|")[0]); if (i.k.startsWith("sample|") || (p && !OOS(p))) { addToCart(i.k, i.n, true); k++ } }); box.hidden = true; track("reorder", {no: o.no, items: k}); if (k) { window.everestOpenCart ? everestOpenCart() : toast("اتضافوا للسلة ✓") } else toast("المنتجات دي مش متاحة دلوقتي"); return }
+        const t = e.target.closest("[data-mytr]"); if (t) { const o = (store.get(MK, []) || []).find(x => x.no === t.dataset.mytr); if (o) store.set("everest-last-order", {no: o.no, phone: o.phone}); box.hidden = true; const a = document.createElement("a"); a.href = "#track"; document.body.appendChild(a); a.click(); a.remove(); return }
+        if (e.target.closest("[data-myclr]")) { if (confirm("تمسح سجل الطلبات من الجهاز ده؟ (الطلبات نفسها بتفضل عندنا)")) { store.set(MK, []); openMy() } }
+      });
+      document.addEventListener("keydown", e => { if (e.key === "Escape" && !box.hidden) box.hidden = true });
+    }
+    const C = codesOf(H);
+    $("#myBody").innerHTML = `<h3 id="myT">📒 طلباتي وألواني</h3>
+      ${!H.length ? `<p class="muted">لسه مفيش طلبات متسجّلة على الجهاز ده. أي طلب تعمله من المتجر بيتسجّل هنا لوحده بأكواد ألوانه.</p><a class="btn btn-ghost-dark" href="#track" data-myx>📦 تتبّع طلب برقمه</a>` : `
+      <p class="muted my-lead">🧾 احتفظ برقم الطلب – ده إثبات الشراء لو احتجت ضمان، أو عايز تجيب نفس اللون بالظبط تاني.</p>
+      ${C.length ? `<div class="my-sec">🎨 أكواد ألواني</div><div class="my-cols">${C.map(x => `<a class="my-col" href="${BASE}studio.html?c=${encodeURIComponent(x.c.c)}" title="${esc(x.c.n)}"><i style="background:${esc(x.c.h)}"></i><span><b dir="ltr">${esc(x.c.c)}</b><small>${esc(x.c.n)}</small></span></a>`).join("")}</div>
+        <a class="btn btn-wa my-wa" target="_blank" rel="noopener" href="${esc(wa("أكواد ألوان جوتن بتاعتي من إفرست:\n" + C.map(x => `• ${x.c.n} – كود ${x.c.c}`).join("\n")))}">💬 ابعت الأكواد للنقاش</a>` : ""}
+      <div class="my-sec">🛒 طلباتي (${num(H.length)})</div>
+      ${H.map(o => `<div class="my-o"><div class="my-oh"><b dir="ltr">${esc(o.no)}</b><small>${esc(dt(o.at))}</small></div>
+        <ul>${(o.items || []).map(i => { const c = i.c && colByCode(i.c), ip = byId(String(i.k).split("|")[0]), nm = String(i.k).startsWith("sample|") ? "عيّنة لون" : ip ? (EN && ip.en ? ip.en : ip.ar) : i.t; return `<li>${c ? `<i style="background:${esc(c.h)}"></i>` : ""}<span>${esc(nm)}${i.pk ? " – " + esc(i.pk) : ""}${i.c ? ` <b dir="ltr">${esc(i.c)}</b>` : ""} × ${num(i.n)}</span></li>` }).join("")}</ul>
+        <div class="my-of"><span>${o.total ? (o.unknown ? "≈ " : "") + fmt(o.total) : ""}</span><button type="button" class="btn btn-sm btn-primary" data-myre="${esc(o.no)}">🔁 اطلبه تاني</button><button type="button" class="btn btn-sm btn-ghost-dark" data-mytr="${esc(o.no)}">📦 تتبّع</button></div></div>`).join("")}
+      <button type="button" class="my-clr" data-myclr>مسح السجل من الجهاز ده</button>`}`;
+    box.hidden = false;
+  };
+  window.everestMyOrders = openMy;
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href$="#myorders"]'); if (a) { e.preventDefault(); openMy() } });
+  if (location.hash === "#myorders") setTimeout(openMy, 300);
+  addEventListener("hashchange", () => { if (location.hash === "#myorders") { openMy(); try { history.replaceState(null, "", location.pathname + location.search) } catch (e) {} } });
+  const fa = document.querySelector('footer a[href="studio.html"], footer a[href$="#calc"]'), ul = fa && fa.closest("ul");
+  if (ul && !ul.querySelector('a[href$="#myorders"]')) ul.insertAdjacentHTML("beforeend", '<li><a href="#myorders">📒 طلباتي وألواني</a></li>');
+}
 { /* لينك في الفوتر */ const ul = [...document.querySelectorAll("footer h4")].find(h => h.textContent.trim() === "روابط"); if (ul && ul.nextElementSibling) ul.nextElementSibling.insertAdjacentHTML("afterbegin", '<li><a href="#track">📦 تتبع طلبك</a></li>') }
 
 /* شريط «الطلبات متوقفة مؤقتاً» */
@@ -1462,11 +1544,12 @@ if (document.body.dataset.dynamic) {
   }
 }
 if (PD && $("#pdBuy")) {
-  $("#pdAdd").textContent = !hasPrice(PD) ? "أضف لطلب السعر" : "أضف للسلة";
+  $("#pdAdd").textContent = OOS(PD) ? "🔔 نبّهني لما يتوفر" : !hasPrice(PD) ? "أضف لطلب السعر" : "أضف للسلة";
+  if (OOS(PD)) $("#pdAdd").insertAdjacentHTML("beforebegin", '<p class="pd-oos">⛔ المنتج ده خلصان حالياً – سيب رقمك وهنبلّغك أول ما يرجع.</p>');
   track("view_item", {currency: "EGP", value: packPrice(PD, keyOf(PD)) || 0, items: [{item_id: PD.id, item_name: PD.en}]});
   const draw = () => { $("#pdSizes").innerHTML = sizesHTML(PD) + colorHTML(PD); $("#pdPrice").outerHTML = cardPrice(PD).replace('class="price"', 'class="price" id="pdPrice"') + (S.priceNote ? `<small class="muted" style="display:block">${esc(S.priceNote)}</small>` : "") };
   $("#pdSizes").addEventListener("click", e => { const b = e.target.closest("[data-pack]"), c = e.target.closest("[data-color]"); if (b) pickPack(PD, b.dataset.pack); else if (c) pickColor(PD, c.dataset.color === "1"); else return; draw() });
-  $("#pdAdd").onclick = () => { addToCart(PD.id + "|" + keyOf(PD), 1, true); window.everestOpenCart && everestOpenCart(); focusCode() };
+  $("#pdAdd").onclick = () => { if (OOS(PD)) { notifyMe(PD); return } addToCart(PD.id + "|" + keyOf(PD), 1, true); window.everestOpenCart && everestOpenCart(); focusCode() };
   $("#pdAsk").href = wa(`مرحباً، أستفسر عن ${PD.ar} (${PD.en})`);
   /* ?pack=8لتر: لينك جوجل شوبينج بيفتح على نفس العبوة وسعرها */
   { const qp = new URLSearchParams(location.search).get("pack"); if (qp && PK(PD).some(k => pkKey(k) === qp)) pickPack(PD, qp) }
@@ -1730,6 +1813,8 @@ if (SB && !preview) SB.select("site_data", "select=value&key=eq.ticker").then(r 
         <p class="aerr" id="aErr" role="alert"></p>
         <div class="aprog" id="aProg" hidden></div>
         <button class="btn btn-primary" type="submit" id="aGo">${edit ? "حفظ البيانات" : "دخول المتجر"}</button>
+        ${edit ? `<button class="btn btn-ghost-dark awork" type="button" data-amy>📒 طلباتي وألواني</button>` : ""}
+        ${edit && ["مقاول", "شركة", "فني", "مهندس"].includes(m.type) ? `<a class="btn btn-ghost-dark awork" href="${BASE}studio.html?tab=proj">🏗️ مشاريع عملائي</a>` : ""}
         ${edit && CLUB.includes(m.type) && SB && !preview ? `<button class="btn btn-ghost-dark awork" id="aWork" type="button">📸 ارفع صور من شغلك</button>` : ""}
         ${edit ? `<button class="aout" id="aOut" type="button">تسجيل الخروج</button>` : ""}
       </form>`;
@@ -1739,6 +1824,7 @@ if (SB && !preview) SB.select("site_data", "select=value&key=eq.ticker").then(r 
     sync();
     F.addEventListener("submit", submit);
     const wk = $("#aWork"); if (wk) wk.onclick = workForm;
+    { const my = $("[data-amy]"); if (my) my.onclick = () => { close(); window.everestMyOrders && everestMyOrders() } }
     const out = $("#aOut"); if (out) out.onclick = () => { ME = null; try { localStorage.removeItem(CK); localStorage.removeItem(SEEN); localStorage.removeItem(VK) } catch (e) {} paint(); close(); toast("تم تسجيل الخروج") };
   };
   /* أعضاء النادي بيرفعوا صور شغلهم – بتستنى موافقة إفرست قبل ما تظهر في صفحتهم */

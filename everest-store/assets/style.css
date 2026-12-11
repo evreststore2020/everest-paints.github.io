@@ -1317,3 +1317,29 @@ html[dir=rtl] .cm-dot{transform:translate(-50%,-50%)}
 .slot-f label small{font-weight:400;font-size:12px}
 .slot-n{display:block;font-size:12px;margin-top:4px}
 @media (max-width:480px){.slot-2{grid-template-columns:1fr}}
+/* ===== 🔔 خلصان حالياً / نبّهني ===== */
+.card .tag.oos{background:#6b6f78;color:#fff}
+.card .add.oos-b{background:#fff;color:var(--e-navy,#0b2a4a);border:1.5px solid var(--e-gold,#c9962e)}
+.card .add.oos-b:hover{background:var(--e-gold-soft,#f6ecd6)}
+.ltag.oos{background:#fdecea;color:#9a3b32}
+.pd-oos{background:#f4f4f2;border-inline-start:4px solid #6b6f78;border-radius:10px;padding:10px 14px;margin:0 0 10px;font-size:14.5px}
+.nt-m .abox,.my-m .abox{max-width:480px}
+.nt-p{margin:4px 0 14px}
+.nt-f{display:grid;gap:12px}.nt-f .btn{width:100%}
+/* ===== 📒 طلباتي وألواني ===== */
+.my-m .abox{max-width:560px}
+.my-lead{font-size:13.5px;background:var(--e-gold-soft,#f6ecd6);border-radius:10px;padding:8px 12px;margin:6px 0 12px}
+.my-sec{font-weight:800;color:var(--e-navy,#0b2a4a);margin:14px 0 8px}
+.my-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.my-col{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:6px;color:inherit;text-decoration:none;background:#fff}
+.my-col:hover{border-color:var(--e-gold,#c9962e)}
+.my-col i{width:34px;height:34px;border-radius:8px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.my-col span{display:grid;line-height:1.3;min-width:0}.my-col small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.my-wa{margin-top:10px;width:100%}
+.my-o{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:#fff}
+.my-oh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.my-oh small{color:var(--muted)}
+.my-o ul{list-style:none;padding:0;margin:6px 0;font-size:14px}
+.my-o li{display:flex;align-items:center;gap:6px;padding:2px 0}.my-o li i{width:14px;height:14px;border-radius:4px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.my-of{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.my-of span{font-weight:700;margin-inline-end:auto}
+.my-of .btn{border-radius:10px}
+.my-clr{display:block;margin:10px auto 0;font-size:12.5px;color:var(--muted);text-decoration:underline}
