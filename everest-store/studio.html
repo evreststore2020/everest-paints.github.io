@@ -57,6 +57,7 @@
     <button role="tab" data-tab="pick" class="on">🎨 اختار لونك</button>
     <button role="tab" data-tab="viz">📷 جرّب على صورتك</button>
     <button role="tab" data-tab="fav">♡ ألواني <span class="st-badge" id="stFavN">0</span></button>
+    <button role="tab" data-tab="proj">🏠 مشروعي</button>
   </div>
 
   <!-- ١) اختيار اللون -->
@@ -129,6 +130,20 @@
   <!-- ٣) ألواني -->
   <div class="st-pane" data-pane="fav">
     <div class="st-favs" id="stFavs"></div>
+  </div>
+
+  <!-- ٤) مشروعي: ألوان كل أوضة في الشقة (نفس أوض حاسبة الشقة) -->
+  <div class="st-pane" data-pane="proj">
+    <div class="pj" id="stProj"></div>
+  </div>
+
+  <!-- اختيار لون لأوضة في المشروع -->
+  <div class="st-modal" id="stPjM" hidden>
+    <div class="st-mbox pj-mbox" role="dialog" aria-modal="true" aria-labelledby="stPjT">
+      <button class="st-x" type="button" data-x aria-label="إغلاق">✕</button>
+      <h3 id="stPjT">اختار لون</h3>
+      <div id="stPjBody"></div>
+    </div>
   </div>
 
   <!-- اختيار المنتج والعبوة للطلب -->
