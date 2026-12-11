@@ -6,7 +6,7 @@
    4) «المنتجات» في القايمة: الكروت بتظهر واحدة ورا التانية
    5) موجة على الزراير + نقطة بتطير للسلة لما حاجة تتضاف
    6) موسيقى هادية متولّدة في المتصفح (مفيش ملف صوت): بتبدأ مع أول لمسة للموقع،
-      وزرار 🎵 يقفلها/يشغّلها والاختيار بيتحفظ
+      بتشتغل ٥ ثواني بس أول الزيارة وتقفل لوحدها، وزرار 🎵 يعيدها أو يلغيها والاختيار بيتحفظ
    ===================================================================== */
 (() => {
 "use strict";
@@ -145,25 +145,37 @@ function bar() {
 }
 function start() {
   if (!setupAudio()) return;
+  playing = true; paintM();
   AC.resume().then(() => {
-    master.gain.cancelScheduledValues(AC.currentTime); master.gain.setValueAtTime(master.gain.value, AC.currentTime); master.gain.linearRampToValueAtTime(.55, AC.currentTime + 3);
+    master.gain.cancelScheduledValues(AC.currentTime); master.gain.setValueAtTime(master.gain.value, AC.currentTime); master.gain.linearRampToValueAtTime(.55, AC.currentTime + .8);
     if (!timer) { bar(); timer = setInterval(bar, 4000) }
+    /* المقدّمة: ٥ ثواني بس وبعدين تهدى وتقفل لوحدها */
+    clearTimeout(endT); endT = setTimeout(fade, 5000);
   }).catch(() => {});
+}
+let endT = null, playing = false;
+function fade() {
+  if (!AC) return; playing = false; paintM();
+  master.gain.cancelScheduledValues(AC.currentTime); master.gain.setValueAtTime(master.gain.value, AC.currentTime); master.gain.linearRampToValueAtTime(0, AC.currentTime + 1.2);
+  clearInterval(timer); timer = null; setTimeout(() => { if (!playing && AC) AC.suspend() }, 1400);
 }
 function stop() {
   if (!AC) return;
   master.gain.cancelScheduledValues(AC.currentTime); master.gain.setValueAtTime(master.gain.value, AC.currentTime); master.gain.linearRampToValueAtTime(0, AC.currentTime + .6);
-  clearInterval(timer); timer = null; setTimeout(() => { if (!on && AC) AC.suspend() }, 700);
+  clearInterval(timer); timer = null; clearTimeout(endT); playing = false; paintM(); setTimeout(() => { if (!playing && AC) AC.suspend() }, 700);
 }
 function chime() {
   if (!on || !AC || AC.state !== "running") return;
   const t = AC.currentTime; note(84, t, .9, .06, "triangle"); note(88, t + .08, 1.1, .05, "triangle");
 }
-const paintM = () => { mb.classList.toggle("on", on); mb.setAttribute("aria-pressed", on); mb.title = on ? (EN ? "Turn music off" : "اقفل الموسيقى") : (EN ? "Turn music on" : "شغّل الموسيقى") };
-mb.onclick = e => { e.stopPropagation(); on = !on; LS.set(MK, on ? "on" : "off"); paintM(); on ? start() : stop() };
+const paintM = () => { if (!mb) return; mb.classList.toggle("on", on); mb.classList.toggle("play", playing); mb.setAttribute("aria-pressed", on); mb.title = on ? (EN ? "Turn music off" : "اقفل الموسيقى") : (EN ? "Turn music on" : "شغّل الموسيقى") };
+/* الزرار: لو شغالة بيقفلها (ومش هتشتغل تاني في الزيارات الجاية) – لو مقفولة بيشغّل الـ ٥ ثواني */
+mb.onclick = e => { e.stopPropagation(); if (playing) { on = false; LS.set(MK, "off"); stop() } else { on = true; LS.set(MK, "on"); start() } paintM() };
 /* المتصفحات بتمنع الصوت قبل أول لمسة – فبنبدأ مع أول ضغطة/لمسة/زرار في الموقع */
-const first = e => { if (e.target && e.target.closest && e.target.closest("#fxMusic")) return; ["pointerdown", "keydown", "touchend"].forEach(t => removeEventListener(t, first, true)); if (on) start() };
+/* مرة واحدة في كل زيارة – مش مع كل صفحة يفتحها */
+const SS = {get: () => { try { return sessionStorage.getItem("everest-intro") } catch (e) { return null } }, set: () => { try { sessionStorage.setItem("everest-intro", "1") } catch (e) {} }};
+const first = e => { if (e.target && e.target.closest && e.target.closest("#fxMusic")) return; ["pointerdown", "keydown", "touchend"].forEach(t => removeEventListener(t, first, true)); if (on && !SS.get()) { SS.set(); start() } };
 ["pointerdown", "keydown", "touchend"].forEach(t => addEventListener(t, first, true));
-window.everestMusic = () => ({on, state: AC ? AC.state : "none", bars: step});
-document.addEventListener("visibilitychange", () => { if (!AC) return; if (document.hidden) AC.suspend(); else if (on) start() });
+window.everestMusic = () => ({on, playing, state: AC ? AC.state : "none", bars: step});
+document.addEventListener("visibilitychange", () => { if (!AC) return; if (document.hidden && playing) stop() });
 })();

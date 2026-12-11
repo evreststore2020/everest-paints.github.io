@@ -1519,7 +1519,7 @@ if ("IntersectionObserver" in window) {
   const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target) } }), {rootMargin: "0px 0px -8% 0px"});
   $$(".reveal").forEach((el, i) => { el.style.transitionDelay = (el.matches(".pkg,.svc .s,.proj figure,.rv") ? (i % 4) * 90 : 0) + "ms"; io.observe(el) });
 } else $$(".reveal").forEach(el => el.classList.add("in"));
-{ const s = document.createElement("script"); s.src = BASE + "assets/fx.js?v=1"; s.defer = true; document.body.appendChild(s) }
+{ const s = document.createElement("script"); s.src = BASE + "assets/fx.js?v=2"; s.defer = true; document.body.appendChild(s) }
 
 /* ---------- صفحة المنتج (p/*.html) ---------- */
 const pid = document.body.dataset.product || (document.body.dataset.dynamic && new URLSearchParams(location.search).get("id"));
