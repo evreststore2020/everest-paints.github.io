@@ -17,7 +17,7 @@ if (EN) {
   const H = document.documentElement; H.lang = "en"; H.dir = "ltr"; H.classList.add("lang-en", "i18n-wait");
   const unhide = () => H.classList.remove("i18n-wait"); setTimeout(unhide, 4000);
   try {
-    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=8"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=9"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
     window.everestI18n.start();
   } catch (e) { console.warn("English:", e) }
   requestAnimationFrame(unhide);
@@ -1519,6 +1519,7 @@ if ("IntersectionObserver" in window) {
   const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target) } }), {rootMargin: "0px 0px -8% 0px"});
   $$(".reveal").forEach((el, i) => { el.style.transitionDelay = (el.matches(".pkg,.svc .s,.proj figure,.rv") ? (i % 4) * 90 : 0) + "ms"; io.observe(el) });
 } else $$(".reveal").forEach(el => el.classList.add("in"));
+{ const s = document.createElement("script"); s.src = BASE + "assets/fx.js?v=1"; s.defer = true; document.body.appendChild(s) }
 
 /* ---------- صفحة المنتج (p/*.html) ---------- */
 const pid = document.body.dataset.product || (document.body.dataset.dynamic && new URLSearchParams(location.search).get("id"));

@@ -1343,3 +1343,67 @@ html[dir=rtl] .cm-dot{transform:translate(-50%,-50%)}
 .my-of{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.my-of span{font-weight:700;margin-inline-end:auto}
 .my-of .btn{border-radius:10px}
 .my-clr{display:block;margin:10px auto 0;font-size:12.5px;color:var(--muted);text-decoration:underline}
+/* ===================== إفكتات (assets/fx.js) ===================== */
+/* دايرة التقدّم – على الشمال */
+.fx-ring{position:fixed;left:16px;bottom:88px;z-index:62;width:54px;height:54px;border:0;padding:0;border-radius:50%;background:#fff;box-shadow:0 8px 24px rgba(0,30,80,.22);cursor:pointer;display:grid;place-items:center;opacity:0;transform:scale(.6) translateY(20px);pointer-events:none;transition:opacity .4s var(--ease),transform .5s var(--ease)}
+.fx-ring.on{opacity:1;transform:none;pointer-events:auto}
+.fx-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.fx-ring circle{fill:none;stroke-width:4}
+.fx-ring .t{stroke:#e8eef8}
+.fx-ring .v{stroke:var(--jotun-blue,#003087);stroke-linecap:round;transition:stroke-dashoffset .15s linear}
+.fx-ring.done .v{stroke:#feb206}
+.fx-ring b{position:relative;font-size:12.5px;font-weight:800;color:var(--jotun-blue,#003087);line-height:1;transition:opacity .25s,transform .25s}
+.fx-ring i{position:absolute;font-style:normal;font-size:20px;font-weight:800;color:var(--jotun-blue,#003087);opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}
+.fx-ring:hover b,.fx-ring.done b{opacity:0;transform:translateY(-8px)}
+.fx-ring:hover i,.fx-ring.done i{opacity:1;transform:none}
+.fx-ring.done{animation:fxPulse 1.6s ease-in-out infinite}
+@keyframes fxPulse{0%,100%{box-shadow:0 8px 24px rgba(0,30,80,.22),0 0 0 0 rgba(254,178,6,.45)}50%{box-shadow:0 8px 24px rgba(0,30,80,.22),0 0 0 10px rgba(254,178,6,0)}}
+/* زرار الموسيقى */
+.fx-music{position:fixed;left:24px;bottom:150px;z-index:62;width:38px;height:38px;border-radius:50%;border:1px solid var(--line,#e5e7eb);background:#fff;color:#8a94a6;font-size:18px;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,30,80,.15);transition:transform .2s,color .2s}
+.fx-music:hover{transform:scale(1.08)}
+.fx-music.on{color:var(--jotun-blue,#003087)}
+.fx-music.on span{animation:fxBeat 1.2s ease-in-out infinite}
+.fx-music em{position:absolute;inset:7px;pointer-events:none}
+.fx-music:not(.on) em::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#c2410c;transform:rotate(45deg);border-radius:2px}
+@keyframes fxBeat{0%,100%{transform:none}50%{transform:translateY(-2px) scale(1.12)}}
+/* اللوحة على الشاشات الصغيرة */
+@media (max-width:640px){.fx-ring{width:48px;height:48px;left:12px;bottom:84px}.fx-ring b{font-size:11px}.fx-music{left:17px;bottom:140px;width:36px;height:36px}}
+/* السلوجن */
+.efx .hero h1{animation:fxRise 1.1s var(--ease) both}
+.efx .hero .chip{animation:fxRise .9s var(--ease) both}
+.efx .hero .wrap>p{animation:fxRise 1.1s .18s var(--ease) both}
+.efx .hero .ctas{animation:fxRise 1.1s .32s var(--ease) both}
+.hero h1 .fx-gold{background:linear-gradient(90deg,#feb206,#ffe08a,#feb206);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:fxShine 4s linear infinite}
+@keyframes fxRise{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+@keyframes fxShine{to{background-position:-200% 0}}
+/* ظهور متنوّع */
+.fx .reveal.fx-r{transform:translateX(50px)}
+.fx .reveal.fx-l{transform:translateX(-50px)}
+.fx .reveal.fx-zoom{transform:scale(.9)}
+.fx .reveal.fx-r.in,.fx .reveal.fx-l.in,.fx .reveal.fx-zoom.in{transform:none}
+.efx .fx-pop{opacity:0;transform:translateY(26px) scale(.96);transition:opacity .7s var(--ease) var(--fxd,0ms),transform .7s var(--ease) var(--fxd,0ms)}
+.efx .fx-pop.fx-in{opacity:1;transform:none}
+.efx .card.fx-pop.fx-in:hover{transform:translateY(-6px);transition-delay:0ms}
+.efx .card .vis img{transition:transform .6s var(--ease)}
+.efx .card:hover .vis img{transform:scale(1.06)}
+/* «المنتجات»: الكروت بتطلع ورا بعض */
+.fx-again{animation:fxCard .6s var(--ease) var(--fxb,0ms) both}
+@keyframes fxCard{from{opacity:0;transform:translateY(40px) scale(.9) rotate(-1.5deg)}to{opacity:1;transform:none}}
+/* فتح المنتج */
+.fx-open{position:fixed;z-index:400;background:#fff;border-radius:14px;overflow:hidden;display:grid;place-items:center;box-shadow:0 20px 60px rgba(0,0,0,.25);transition:all .42s cubic-bezier(.7,0,.2,1)}
+.fx-open img{width:70%;height:70%;object-fit:contain;transition:transform .42s cubic-bezier(.7,0,.2,1)}
+.fx-open.go{left:0!important;top:0!important;width:100vw!important;height:100vh!important;border-radius:0}
+.fx-open.go img{transform:scale(.8)}
+.fx-spin{position:absolute;bottom:18%;width:30px;height:30px;border:3px solid #e8eef8;border-top-color:var(--jotun-blue,#003087);border-radius:50%;animation:fxSpin .7s linear infinite;opacity:0;transition:opacity .2s .3s}
+.fx-open.go .fx-spin{opacity:1}
+@keyframes fxSpin{to{transform:rotate(360deg)}}
+/* موجة الزراير + النقطة اللي بتطير للسلة */
+.fx-rp{overflow:hidden}
+.fx-ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:fxRip .65s ease-out;pointer-events:none}
+.add .fx-ripple,.btn-white .fx-ripple{background:rgba(0,48,135,.18)}
+@keyframes fxRip{to{transform:scale(1);opacity:0}}
+.fx-fly{position:fixed;z-index:500;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#feb206;box-shadow:0 0 0 4px rgba(254,178,6,.3);pointer-events:none;transition:transform .7s cubic-bezier(.5,-.3,.6,1),opacity .7s}
+.fx-bump{animation:fxBump .5s var(--ease)}
+@keyframes fxBump{30%{transform:scale(1.25)}60%{transform:scale(.92)}}
+/* «تقليل الحركة» في الجهاز: الظهور التدريجي القديم يفضل شغال مع الإفكتات */
+@media (prefers-reduced-motion:reduce){.efx .reveal{transition:opacity .9s var(--ease),transform .9s var(--ease)!important}.efx .reveal:not(.in){opacity:0!important;transform:translateY(28px)!important}}
