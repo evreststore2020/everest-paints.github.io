@@ -17,7 +17,7 @@ if (EN) {
   const H = document.documentElement; H.lang = "en"; H.dir = "ltr"; H.classList.add("lang-en", "i18n-wait");
   const unhide = () => H.classList.remove("i18n-wait"); setTimeout(unhide, 4000);
   try {
-    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=4"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=5"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
     window.everestI18n.start();
   } catch (e) { console.warn("English:", e) }
   requestAnimationFrame(unhide);
