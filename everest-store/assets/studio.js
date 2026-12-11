@@ -141,6 +141,7 @@ const setTab = t => {
   $$(".st-pane").forEach(p => p.classList.toggle("on", p.dataset.pane === t));
   if (t === "viz") { renderLayers(); renderMini() }
   if (t === "fav") renderFavs();
+  if (t === "proj") { proj = loadProj(); renderProj() }
   const h = $("#siteHeader"); const top = h ? h.getBoundingClientRect().height : 0;
   if ($(".st-tabs").getBoundingClientRect().top < top) scrollTo({top: $(".st-tabs").offsetTop - top - 6, behavior: "smooth"});
 };
@@ -192,6 +193,7 @@ function renderSel() {
         <button class="btn btn-sm st-ghost" data-act="fav">${isFav(c) ? "♥ في ألواني" : "♡ احفظه"}</button>
         <button class="btn btn-sm st-ghost" data-act="try">📷 جرّبه على صورتك</button>
         <button class="btn btn-sm st-ghost" data-act="sample">🎨 عيّنة</button>
+        <button class="btn btn-sm st-ghost" data-act="proj">🏠 حطه في مشروعي</button>
       </div>
       <div class="st-h">ألوان بتليق عليه</div>
       <div class="st-harm">${H.filter(g => g[1].length).map(([t, L]) => `<div><small>${t}</small><div class="st-dots">${L.map(x => `<button class="st-dot" data-c="${esc(x.c)}" title="${esc(x.n)} ${esc(x.c)}" style="background:${esc(x.h)}"><span>${esc(x.c)}</span></button>`).join("")}</div></div>`).join("")}</div>
@@ -220,6 +222,7 @@ $("#stSel").addEventListener("click", e => {
   if (a === "fav") toggleFav(cur.c);
   if (a === "try") { V.setColour(cur); setTab("viz") }
   if (a === "sample") { addToCart("sample|" + cur.c, 1); track("generate_lead", {lead_type: "colour_sample", colour: cur.c}) }
+  if (a === "proj") openAssign(cur);
   if (a === "buy") {
     if (PLOCK()) { needLogin(); return }   // بيفتح التسجيل (نفس رسالة السلة)
     addColour(prod, packK, cur.c, qty()); track("studio_add", {colour: cur.c, product: prod.id});
@@ -538,6 +541,88 @@ function renderMini() {
 }
 $("#stMini").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (b) V.setColour(byCode(b.dataset.c)) });
 
+/* =====================================================================
+   🏠 مشروعي – ألوان كل أوضة في الشقة
+   - نفس قايمة الأوض بتاعة «حاسبة الشقة كلها» (everest-apt-rooms) فبتفضل متزامنة
+   - كل أوضة: لون الحيطان + حيطة مميزة (اختياري)
+   - ابعته واتساب / لينك مشاركة ?proj= / اطلب كل الألوان / احسب الكميات
+   ===================================================================== */
+const APT_K = "everest-apt-rooms", RN = ["صالة", "أوضة نوم", "أوضة أطفال", "مطبخ", "حمام", "طرقة", "سفرة", "أخرى"];
+const PJ0 = [{n: "صالة", l: 6, w: 4, h: 2.8, d: 1, wi: 2, c: 0}, {n: "أوضة نوم", l: 4, w: 3.5, h: 2.8, d: 1, wi: 1, c: 0}, {n: "أوضة أطفال", l: 3.5, w: 3, h: 2.8, d: 1, wi: 1, c: 0}];
+const loadProj = () => { const r = LS.get(APT_K, null); return Array.isArray(r) && r.length ? r.filter(x => x && typeof x === "object").slice(0, 20) : PJ0.map(x => ({...x})) };
+let proj = loadProj(), pjT = null;
+const saveProj = () => LS.set(APT_K, proj);
+const pArea = r => { const L = +r.l || 0, W = +r.w || 0, H = +r.h || 0; return Math.max(0, 2 * (L + W) * H - (+r.d || 0) * 1.9 - (+r.wi || 0) * 1.5 + (r.c ? L * W : 0)) };
+const projCodes = () => [...new Set(proj.flatMap(r => [r.wc, r.ac]).filter(c => c && byCode(c)))];
+const projTxt = () => proj.map(r => { const w = byCode(r.wc), a = byCode(r.ac); return `• ${r.n}: ${w ? `الحيطان ${w.n} (كود ${w.c})` : "لسه ما اتحددش"}${a ? ` + حيطة مميزة ${a.n} (كود ${a.c})` : ""}` }).join("\n");
+const projUrl = () => location.origin + location.pathname + "?proj=" + encodeURIComponent(proj.map(r => [r.n, r.wc || "", r.ac || ""].join("~")).join("|"));
+const pjSlot = (r, i, k, t) => { const c = byCode(r[k]); return `<button type="button" class="pj-slot${c ? " on" : ""}" data-slot="${i}:${k}"><i style="background:${c ? esc(c.h) : "transparent"}"></i><span><small>${t}</small><b>${c ? esc(c.n) : "＋ اختار لون"}</b>${c ? `<em dir="ltr">${esc(c.c)}</em>` : ""}</span></button>` };
+function renderProj() {
+  const codes = projCodes();
+  $("#stProj").innerHTML = `
+    <div class="st-sec-t">🏠 مشروعي – ألوان شقتي</div>
+    <p class="muted pj-lead">حدد لون كل أوضة، وابعت المشروع للنقاش أو لينا، أو اطلب كل الألوان مرة واحدة. بيتحفظ على جهازك، ونفس الأوض بتظهر في حاسبة الشقة.</p>
+    <div class="pj-rooms">${proj.map((r, i) => `<div class="pj-room">
+      <div class="pj-top"><select data-pn="${i}" aria-label="نوع الأوضة">${[...new Set([...RN, r.n])].map(n => `<option value="${esc(n)}"${n === r.n ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>${pArea(r) ? `<small class="muted">≈ ${num(Math.round(pArea(r)))} م²</small>` : ""}<button type="button" class="pj-del" data-pdel="${i}" aria-label="شيل الأوضة" title="شيل الأوضة">✕</button></div>
+      <div class="pj-slots">${pjSlot(r, i, "wc", "الحيطان")}${pjSlot(r, i, "ac", "حيطة مميزة (اختياري)")}</div>
+      ${byCode(r.wc) ? `<button type="button" class="pj-try" data-ptry="${i}">📷 جرّب ألوانها على صورة</button>` : ""}
+    </div>`).join("")}
+    <button type="button" class="pj-add" id="pjAdd">＋ أضف أوضة</button></div>
+    <div class="pj-bar">
+      ${codes.length ? `<a class="btn btn-wa" target="_blank" rel="noopener" data-pj="wa" href="${esc(wa("مرحباً، ده مشروعي – ألوان شقتي من استوديو إفرست:\n" + projTxt() + "\n" + projUrl()))}">💬 ابعته على واتساب</a>
+      <button type="button" class="btn st-ghost" data-pj="link">🔗 انسخ لينك المشروع</button>
+      ${TP.length ? `<button type="button" class="btn btn-primary" data-pj="order">🛒 اطلب ألوان المشروع (${num(codes.length)})</button>` : ""}` : `<p class="muted pj-none">👆 دوس على «＋ اختار لون» في أي أوضة عشان تبدأ.</p>`}
+      <a class="btn st-ghost" href="./#calc" data-pj="calc">🧮 احسب كميات الشقة</a>
+    </div>`;
+}
+const pjSw = c => `<button type="button" class="st-sw" data-pk="${esc(c.c)}" title="${esc(c.n)} ${esc(c.c)}"><i style="background:${esc(c.h)}"></i><span><b>${esc(c.c)}</b><small>${esc(c.n)}</small></span></button>`;
+function openPick(i, k) {
+  pjT = {i, k}; const r = proj[i]; if (!r) return;
+  $("#stPjT").textContent = `${r.n} – ${k === "wc" ? "الحيطان" : "الحيطة المميزة"}`;
+  const list = qq => { const q = normQ(qq).toLowerCase(); const L = q ? COLS.filter(c => c.c.toLowerCase().includes(q) || String(c.n).toLowerCase().includes(q)).slice(0, 36) : [...new Set([cur && cur.c, ...favs])].map(byCode).filter(Boolean); return L.map(pjSw).join("") || `<div class="st-emptybox" style="grid-column:1/-1">مفيش ألوان مطابقة</div>` };
+  $("#stPjBody").innerHTML = `<input class="st-q" id="stPjQ" type="search" placeholder="ابحث بالكود أو الاسم… مثال: 1024 أو ساند" autocomplete="off">
+    <div class="muted pj-sub" id="stPjSub">اللون المختار وألوانك المحفوظة:</div><div class="st-grid pj-grid" id="stPjG">${list("")}</div>
+    ${r[k] ? `<button type="button" class="btn btn-sm st-ghost" data-pk="">🗑️ شيل اللون</button>` : ""}`;
+  $("#stPjQ").oninput = e => { $("#stPjG").innerHTML = list(e.target.value); $("#stPjSub").textContent = e.target.value.trim() ? "نتايج البحث:" : "اللون المختار وألوانك المحفوظة:" };
+  $("#stPjM").hidden = false; if (innerWidth > 700) setTimeout(() => $("#stPjQ") && $("#stPjQ").focus(), 50);
+}
+function openAssign(c) {
+  if (!c) return; pjT = null; proj = loadProj();
+  $("#stPjT").textContent = `حط ${c.n} (${c.c}) في:`;
+  $("#stPjBody").innerHTML = `<div class="pj-assign">${proj.map((r, i) => `<div class="pj-arow"><b>${esc(r.n)}</b><button type="button" class="btn btn-sm st-ghost" data-as="${i}:wc">الحيطان</button><button type="button" class="btn btn-sm st-ghost" data-as="${i}:ac">حيطة مميزة</button></div>`).join("")}</div>
+    <button type="button" class="btn btn-sm st-ghost pj-newr" data-as="new">＋ أوضة جديدة بالحيطان دي</button>`;
+  $("#stPjM").dataset.c = c.c; $("#stPjM").hidden = false;
+}
+const pjDone = (i, k, code) => {
+  const r = proj[i], c = byCode(code); if (!r) return;
+  if (c) r[k] = c.c; else delete r[k];
+  saveProj(); $("#stPjM").hidden = true; track("project_set", {room: r.n, slot: k});
+  if ($('[data-pane="proj"]').classList.contains("on")) renderProj();
+  if (c) toast(`اتحط ${c.n} في ${r.n} ✓`, ["افتح مشروعي ←", () => setTab("proj")]);
+};
+$("#stPjM").addEventListener("click", e => {
+  const M = $("#stPjM");
+  if (e.target === M || e.target.closest("[data-x]")) { M.hidden = true; return }
+  const p = e.target.closest("[data-pk]"); if (p && pjT) { pjDone(pjT.i, pjT.k, p.dataset.pk); return }
+  const a = e.target.closest("[data-as]"); if (!a) return;
+  if (a.dataset.as === "new") { const used = new Set(proj.map(r => r.n)); proj.push({n: RN.find(n => !used.has(n)) || "أخرى", l: 3.5, w: 3, h: 2.8, d: 1, wi: 1, c: 0}); pjDone(proj.length - 1, "wc", M.dataset.c); return }
+  const [i, k] = a.dataset.as.split(":"); pjDone(+i, k, M.dataset.c);
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#stPjM").hidden) $("#stPjM").hidden = true });
+$("#stProj").addEventListener("change", e => { const s = e.target.closest("[data-pn]"); if (s && proj[+s.dataset.pn]) { proj[+s.dataset.pn].n = s.value; saveProj(); renderProj() } });
+$("#stProj").addEventListener("click", e => {
+  const sl = e.target.closest("[data-slot]"); if (sl) { const [i, k] = sl.dataset.slot.split(":"); openPick(+i, k); return }
+  const d = e.target.closest("[data-pdel]"); if (d) { if (proj.length < 2) { toast("لازم أوضة واحدة على الأقل"); return } proj.splice(+d.dataset.pdel, 1); saveProj(); renderProj(); return }
+  const t = e.target.closest("[data-ptry]"); if (t) { const r = proj[+t.dataset.ptry], c = byCode(r && r.wc); if (c) { V.setColour(c); setTab("viz") } return }
+  if (e.target.closest("#pjAdd")) { const used = new Set(proj.map(r => r.n)); proj.push({n: RN.find(n => !used.has(n)) || "أخرى", l: 3.5, w: 3, h: 2.8, d: 1, wi: 1, c: 0}); saveProj(); renderProj(); return }
+  const a = e.target.closest("[data-pj]"); if (!a) return;
+  const k = a.dataset.pj;
+  if (k === "wa") { track("generate_lead", {lead_type: "colour_project"}); logEvent("colour_combo", {details: "مشروع ألوان من الاستوديو:\n" + projTxt()}) }
+  if (k === "link") copy(projUrl());
+  if (k === "order") openBuy(projCodes());
+  if (k === "calc") LS.set("everest-calc-mode", "apt");
+});
+
 /* ---------- البداية: ?c=كود أو ?pal=أكواد ---------- */
 {
   const U = new URLSearchParams(location.search), c = byCode(normCode(U.get("c") || "")), pal = String(U.get("pal") || "").split(",").map(normCode).filter(byCode).slice(0, 12);
@@ -545,7 +630,15 @@ $("#stMini").addEventListener("click", e => { const b = e.target.closest("[data-
   if (pal.length) { favs = [...new Set([...pal, ...favs])]; cur = byCode(pal[0]); toast("الألوان اللي اتبعتتلك اتضافت في «ألواني» ♡") }
   V.setColour(cur);
   saveFav(); renderGrid(); renderSel(); renderFavs();
-  if (pal.length) setTab("fav"); else if (U.get("tab") === "viz") setTab("viz");
+  /* مشروع اتبعتله بلينك ?proj= */
+  const PJ = String(U.get("proj") || "").split("|").map(s => s.split("~")).filter(x => x[0]).slice(0, 20)
+    .map(([n, w, a]) => { const r = {n: RN.includes(n) ? n : "أخرى", l: 3.5, w: 3, h: 2.8, d: 1, wi: 1, c: 0}, wc = byCode(normCode(w || "")), ac = byCode(normCode(a || "")); if (wc) r.wc = wc.c; if (ac) r.ac = ac.c; return r });
+  if (PJ.some(r => r.wc || r.ac)) {
+    const mine = loadProj(), has = mine.some(r => r.wc || r.ac);
+    if (!has || confirm("ده مشروع ألوان اتبعتلك. تحب تحطه مكان مشروعك الحالي؟")) { proj = PJ; saveProj(); toast("اتفتح المشروع اللي اتبعتلك ✓") }
+    try { history.replaceState(null, "", location.pathname) } catch (e) {}
+  }
+  if (PJ.length) setTab("proj"); else if (pal.length) setTab("fav"); else if (U.get("tab") === "viz") setTab("viz"); else if (U.get("tab") === "proj") setTab("proj");
   track("studio_open", {});
 }
 }

@@ -17,7 +17,7 @@ if (EN) {
   const H = document.documentElement; H.lang = "en"; H.dir = "ltr"; H.classList.add("lang-en", "i18n-wait");
   const unhide = () => H.classList.remove("i18n-wait"); setTimeout(unhide, 4000);
   try {
-    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=3"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=4"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
     window.everestI18n.start();
   } catch (e) { console.warn("English:", e) }
   requestAnimationFrame(unhide);
@@ -869,7 +869,7 @@ if ($("#cP")) {
   $("#rA").closest(".row").insertAdjacentHTML("afterend", `<div class="apt-sum" id="aptSum" hidden></div>`);
   const roomArea = (r, floor) => { const L = +r.l || 0, W = +r.w || 0, H = +r.h || 0; return Math.max(0, floor ? L * W : 2 * (L + W) * H - (+r.d || 0) * 1.9 - (+r.wi || 0) * 1.5 + (r.c ? L * W : 0)) };
   const aptHTML = () => rooms.map((r, i) => `<div class="apt-room" data-i="${i}">
-      <div class="apt-top"><select data-k="n" aria-label="نوع الأوضة">${ROOMS.map(n => `<option${n === r.n ? " selected" : ""}>${n}</option>`).join("")}</select>
+      <div class="apt-top"><select data-k="n" aria-label="نوع الأوضة">${ROOMS.map(n => `<option value="${n}"${n === r.n ? " selected" : ""}>${n}</option>`).join("")}</select>
         <b class="apt-a" data-a></b><button type="button" class="apt-del" data-del title="شيل الأوضة" aria-label="شيل الأوضة">✕</button></div>
       <div class="apt-f">${[["l", "الطول (م)", .1], ["w", "العرض (م)", .1], ["h", "الارتفاع (م)", .1], ["d", "أبواب", 1], ["wi", "شبابيك", 1]].map(([k, t, s]) => `<label>${t}<input type="number" min="0" step="${s}" inputmode="decimal" data-k="${k}" value="${r[k]}"></label>`).join("")}
         <label class="apt-c"><input type="checkbox" data-k="c"${r.c ? " checked" : ""}> السقف</label></div></div>`).join("");
