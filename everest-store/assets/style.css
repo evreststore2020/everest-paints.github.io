@@ -11,6 +11,9 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;overflow-x:clip}
+/* موبايلات قديمة مش بتفهم clip: الصفحة كانت بتتزق للجنب */
+@supports not (overflow-x:clip){html,body{overflow-x:hidden}}
+body{max-width:100%;overscroll-behavior-x:none}
 body{font-family:"Noto Sans Arabic","Noto Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.75;font-size:16px;font-weight:400}
 img{max-width:100%;display:block}
 a{color:inherit;text-decoration:none}
@@ -1377,8 +1380,8 @@ html[dir=rtl] .cm-dot{transform:translate(-50%,-50%)}
 @keyframes fxRise{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
 @keyframes fxShine{to{background-position:-200% 0}}
 /* ظهور متنوّع */
-.fx .reveal.fx-r{transform:translateX(50px)}
-.fx .reveal.fx-l{transform:translateX(-50px)}
+.fx .reveal.fx-r{transform:translateY(40px) scale(.96)}
+.fx .reveal.fx-l{transform:translateY(40px) rotate(-1deg)}
 .fx .reveal.fx-zoom{transform:scale(.9)}
 .fx .reveal.fx-r.in,.fx .reveal.fx-l.in,.fx .reveal.fx-zoom.in{transform:none}
 .efx .fx-pop{opacity:0;transform:translateY(26px) scale(.96);transition:opacity .7s var(--ease) var(--fxd,0ms),transform .7s var(--ease) var(--fxd,0ms)}
@@ -1388,7 +1391,7 @@ html[dir=rtl] .cm-dot{transform:translate(-50%,-50%)}
 .efx .card:hover .vis img{transform:scale(1.06)}
 /* «المنتجات»: الكروت بتطلع ورا بعض */
 .fx-again{animation:fxCard .6s var(--ease) var(--fxb,0ms) both}
-@keyframes fxCard{from{opacity:0;transform:translateY(40px) scale(.9) rotate(-1.5deg)}to{opacity:1;transform:none}}
+@keyframes fxCard{from{opacity:0;transform:translateY(40px) scale(.9)}to{opacity:1;transform:none}}
 /* فتح المنتج */
 .fx-open{position:fixed;z-index:400;background:#fff;border-radius:14px;overflow:hidden;display:grid;place-items:center;box-shadow:0 20px 60px rgba(0,0,0,.25);transition:all .42s cubic-bezier(.7,0,.2,1)}
 .fx-open img{width:70%;height:70%;object-fit:contain;transition:transform .42s cubic-bezier(.7,0,.2,1)}
