@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Alexandria:wght@500;600;700;800&display=swap");
 /* =====================================================================
    إفرست للدهانات – ثيم مستوحى من الطابع البصري لمواقع الدهانات الأوروبية:
    أبيض وأسود ورمادي، زوايا حادة، خطوط خفيفة، صور كبيرة وحركة هادئة
@@ -1410,3 +1411,157 @@ html[dir=rtl] .cm-dot{transform:translate(-50%,-50%)}
 @keyframes fxBump{30%{transform:scale(1.25)}60%{transform:scale(.92)}}
 /* «تقليل الحركة» في الجهاز: الظهور التدريجي القديم يفضل شغال مع الإفكتات */
 @media (prefers-reduced-motion:reduce){.efx .reveal{transition:opacity .9s var(--ease),transform .9s var(--ease)!important}.efx .reveal:not(.in){opacity:0!important;transform:translateY(28px)!important}}
+/* =====================================================================
+   ✨ Everest 3.0 – شكل أحلى (كل جزء لوحده: لو حاجة ما عجبتش، امسح البلوك بتاعها بس)
+   ===================================================================== */
+
+/* ---------- [5] خط العناوين: Alexandria ---------- */
+:root{--e-head:"Alexandria","Noto Sans Arabic","Noto Sans",system-ui,sans-serif}
+.hero h1,h2.title,.card h3,.pkg h3,.svc h3,.st-hero h1,.tp-hero h1,.pd-info h1,.amodal h3,.abox h2,.abox h3,.drawer h3,footer.site h4,.sec-head h2{font-family:var(--e-head);letter-spacing:0}
+.hero h1{font-weight:800;line-height:1.3}
+h2.title{font-weight:700}
+.card h3{font-weight:600;font-size:18px}
+
+/* ---------- [6] ألوان موحّدة: كحلي جوتن + دهبي إفرست + كريمي ---------- */
+:root{--jotun-blue:#003087;--e-gold:#c9962e;--e-gold-2:#e6b955}
+a:not([class]):hover{color:var(--e-gold)}
+:focus-visible{outline:2px solid var(--e-gold);outline-offset:2px}
+.btn-primary,.btn-navy,.add,.cat.active,.sizes button.on,.ctl-tags button.on{background:linear-gradient(135deg,var(--e-navy),var(--e-blue))!important;border-color:transparent!important;color:#fff!important}
+.add:hover{filter:brightness(1.12)}
+.eyebrow{color:var(--e-gold)}
+.price b{color:var(--e-blue)}
+html{scrollbar-color:var(--e-gold) transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:linear-gradient(var(--e-gold-2),var(--e-gold));border-radius:10px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- [4] كروت المنتجات بشكل أفخم ---------- */
+.card{border:1px solid rgba(11,42,74,.07);box-shadow:0 2px 6px rgba(11,42,74,.04),0 12px 30px rgba(11,42,74,.06)}
+.card::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--e-gold-2),var(--e-gold),var(--e-gold-2));transform:scaleX(0);transition:transform .45s var(--ease);z-index:3;border-radius:var(--e-r) var(--e-r) 0 0}
+.card{position:relative}
+.card:hover::before{transform:scaleX(1)}
+.card:hover{box-shadow:0 4px 10px rgba(11,42,74,.06),0 26px 50px rgba(11,42,74,.16)}
+.card .vis{background:radial-gradient(circle at 50% 42%,#fff 0,#f3f5f9 55%,#e4e8ef 100%)}
+.card .vis::after{content:"";position:absolute;left:18%;right:18%;bottom:7%;height:14px;border-radius:50%;background:radial-gradient(rgba(11,42,74,.22),transparent 70%);transition:transform .6s var(--ease),opacity .6s}
+.efx .card:hover .vis img,.card:hover .vis img{transform:translateY(-8px) rotate(-4deg) scale(1.07)}
+html[dir=ltr] .card:hover .vis img{transform:translateY(-8px) rotate(4deg) scale(1.07)}
+.card:hover .vis::after{transform:scale(.8);opacity:.6}
+.card .line{display:inline-block;align-self:flex-start;background:var(--e-gold-soft);color:#8a6418;font-size:11.5px;font-weight:700;padding:2px 10px;border-radius:20px;letter-spacing:.3px}
+/* شارة «الأكثر طلباً / جديد» = شريط دهبي في الركن */
+.card .vis .tag:not(.oos){top:16px;right:-34px;left:auto;width:150px;text-align:center;transform:rotate(45deg);border-radius:0;padding:5px 0;font-size:11.5px;box-shadow:0 4px 10px rgba(0,0,0,.15);background:linear-gradient(135deg,#f3cf6f,var(--e-gold))}
+html[dir=ltr] .card .vis .tag:not(.oos){right:auto;left:-34px;transform:rotate(-45deg)}
+.card .price b{font-family:var(--e-head);font-size:23px}
+.card .foot .add{border-radius:12px;font-weight:700;letter-spacing:.2px}
+
+/* ---------- [7] فواصل على شكل موجة دهان بين الأقسام ---------- */
+.fx-wsec{position:relative}
+.fx-wave{position:absolute;left:0;right:0;top:-38px;height:40px;background:var(--wc,#fff);pointer-events:none;z-index:2;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V24C90 24 130 8 240 8s170 22 290 22c60 0 80-18 128-18 30 0 34 14 52 14s20-14 52-14c80 0 140 20 260 20 110 0 160-24 270-24 70 0 110 14 148 14V40Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V24C90 24 130 8 240 8s170 22 290 22c60 0 80-18 128-18 30 0 34 14 52 14s20-14 52-14c80 0 140 20 260 20 110 0 160-24 270-24 70 0 110 14 148 14V40Z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+@media (max-width:640px){.fx-wave{height:24px;top:-23px}}
+.hero .scroll-cue{bottom:58px}
+
+/* ---------- [3] فرشاة دهبي بترسم تحت العناوين ---------- */
+h2.title::after{content:"";display:block;width:min(150px,55%);height:12px;margin:8px 0 0;background:linear-gradient(90deg,var(--e-gold-2),var(--e-gold));
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cpath d='M3 9c18-5 40-7 62-6 20 1 30 4 52 3 26-1 48-6 72-4 7 1 9 3 8 5-2 3-14 3-30 4-28 2-46 4-74 4-26 0-42-3-62-1-12 1-24 3-28 1-3-2-3-4 0-6Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cpath d='M3 9c18-5 40-7 62-6 20 1 30 4 52 3 26-1 48-6 72-4 7 1 9 3 8 5-2 3-14 3-30 4-28 2-46 4-74 4-26 0-42-3-62-1-12 1-24 3-28 1-3-2-3-4 0-6Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  clip-path:inset(0 0 0 100%);transition:clip-path 1s .25s cubic-bezier(.6,0,.2,1)}
+html[dir=ltr] h2.title::after{clip-path:inset(0 100% 0 0)}
+.center h2.title::after,.sec-head.center h2.title::after,h2.title.center::after{margin-inline:auto}
+.in h2.title::after,.fx-in h2.title::after,h2.title.in::after,.efx-t h2.title::after,html:not(.fx) h2.title::after{clip-path:inset(0 0 0 0)!important}
+
+/* ---------- [8] شاشة تحميل بلوجو إفرست (أول مرة في الزيارة – الرئيسية بس) ---------- */
+html.ld::before{content:"";position:fixed;inset:0;z-index:9999;background:url("everest-logo-h.png") center calc(50% - 26px)/min(210px,52vw) auto no-repeat,radial-gradient(circle at 50% 45%,#123a66 0,#0b2a4a 55%,#071a2e 100%);animation:ldLogo .9s cubic-bezier(.2,.7,.2,1) both,ldOut .55s 1.55s cubic-bezier(.7,0,.3,1) forwards}
+html.ld::after{content:"";position:fixed;z-index:10000;left:50%;top:calc(50% + 46px);width:min(180px,46vw);height:4px;margin-left:calc(min(180px,46vw) / -2);border-radius:4px;background:linear-gradient(90deg,#feb206,#ffe08a,#feb206) 0 0/0% 100% no-repeat,rgba(255,255,255,.14);animation:ldBar 1.3s .15s cubic-bezier(.6,0,.3,1) forwards,ldOut2 .3s 1.5s forwards}
+@keyframes ldLogo{from{background-size:min(150px,40vw) auto,auto;opacity:.6}to{background-size:min(210px,52vw) auto,auto;opacity:1}}
+@keyframes ldBar{to{background-size:100% 100%,auto}}
+@keyframes ldOut{to{clip-path:inset(0 0 100% 0);visibility:hidden}}
+@keyframes ldOut2{to{opacity:0;visibility:hidden}}
+html.ld.efx .hero h1,html.ld.efx .hero .chip{animation-delay:1.3s}
+html.ld.efx .hero .wrap>p{animation-delay:1.45s}
+html.ld.efx .hero .ctas{animation-delay:1.6s}
+
+/* ---------- [9] ماوس فرشاة (الكمبيوتر بس) ---------- */
+.fx-cur,.fx-cur2{position:fixed;left:0;top:0;z-index:9000;pointer-events:none;border-radius:50%;opacity:0;transition:opacity .3s}
+.fx-cur{width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:var(--e-gold)}
+.fx-cur2{width:38px;height:38px;margin:-19px 0 0 -19px;border:1.5px solid rgba(201,150,46,.75);display:grid;place-items:center;transition:opacity .3s,width .3s var(--ease),height .3s var(--ease),margin .3s var(--ease),background .3s,border-color .3s}
+.fx-cur2 b{font:700 12px var(--e-head);color:#0b2a4a;opacity:0;transition:opacity .2s}
+html.fx-curon .fx-cur,html.fx-curon .fx-cur2{opacity:1}
+html.fx-curon.fx-hov .fx-cur2{width:56px;height:56px;margin:-28px 0 0 -28px;background:rgba(230,185,85,.18)}
+html.fx-curon.fx-view .fx-cur2{width:76px;height:76px;margin:-38px 0 0 -38px;background:var(--e-gold-2);border-color:var(--e-gold-2)}
+html.fx-curon.fx-view .fx-cur2 b{opacity:1}
+html.fx-curon.fx-view .fx-cur{opacity:0}
+html.fx-curon.fx-down .fx-cur2{width:28px;height:28px;margin:-14px 0 0 -14px}
+
+/* ---------- [11] احتفال بعد الطلب ---------- */
+.fx-confetti{position:fixed;inset:0;z-index:9500;pointer-events:none}
+
+/* ---------- [2] الهيرو: صور بتتبدّل + الحيطة بتتدهن ---------- */
+.hs{position:absolute;inset:0;overflow:hidden}
+.hs-s{position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease}
+.hs-s.on{opacity:1}
+.hs-s img{width:100%;height:100%;object-fit:cover}
+.hs-s.on img{animation:kenburns 9s ease-out both}
+.hs-p{position:absolute;inset:0;mix-blend-mode:multiply;opacity:.5;clip-path:inset(0 0 0 100%);transition:clip-path 2.2s cubic-bezier(.65,0,.25,1)}
+html[dir=ltr] .hs-p{clip-path:inset(0 100% 0 0)}
+.hs-s.paint .hs-p{clip-path:inset(0 0 0 0)}
+.hs-roll{position:absolute;top:0;bottom:0;width:26px;margin-left:-13px;left:100%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));filter:blur(2px);opacity:0}
+.hs-s.paint .hs-roll{animation:hsRoll 2.2s cubic-bezier(.65,0,.25,1) forwards}
+@keyframes hsRoll{0%{left:100%;opacity:1}90%{opacity:1}100%{left:0;opacity:0}}
+html[dir=ltr] .hs-s.paint .hs-roll{animation-name:hsRollL}
+@keyframes hsRollL{0%{left:0;opacity:1}90%{opacity:1}100%{left:100%;opacity:0}}
+.hs-chip{position:absolute;z-index:2;bottom:96px;inset-inline-start:24px;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:40px;background:rgba(11,42,74,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:13.5px;border:1px solid rgba(255,255,255,.18);opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s}
+.hs-chip.on{opacity:1;transform:none}
+.hs-chip i{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);flex:none}
+.hs-chip b{font-weight:700}
+.hs-chip u{color:#f6dfa6;text-decoration:none;font-weight:700}
+.hs-dots{position:absolute;z-index:2;bottom:104px;inset-inline-end:28px;display:flex;gap:8px}
+.hs-dots button{width:9px;height:9px;border-radius:9px;background:rgba(255,255,255,.45);transition:width .4s,background .4s}
+.hs-dots button.on{width:26px;background:var(--e-gold-2)}
+@media (max-width:640px){.hs-chip{bottom:70px;inset-inline-start:12px;font-size:12px}.hs-dots{bottom:30px;inset-inline-end:auto;left:50%;transform:translateX(-50%)}.hero .scroll-cue{display:none}}
+
+/* ---------- [1] الثيم الليلي ---------- */
+.fx-theme{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:17px;transition:transform .4s var(--ease),background .3s}
+.fx-theme:hover{background:rgba(255,255,255,.14);transform:rotate(-20deg)}
+html.dark{color-scheme:dark;--bg:#0b1626;--ink:#e3e9f2;--ink-2:#c9d4e3;--muted:#9aabc2;--line:#22385a;--soft:#0f1e33;--grey:#13243c;--black:#eef3f9;--e-cream:#0f1e33;--e-gold-soft:#2a2414;--e-sh:0 6px 24px rgba(0,0,0,.35);--e-sh-h:0 18px 44px rgba(0,0,0,.5)}
+html.dark body{background:#0b1626;color:#e3e9f2}
+html.dark h2.title,html.dark h1,html.dark h2,html.dark h3,html.dark h4{color:#f1f5fb}
+html.dark .card,html.dark .pkg,html.dark .rv,html.dark .svc .s,html.dark .info .box,html.dark .cat,html.dark .sw-card,html.dark .pro-card,html.dark .vcard,html.dark .panel,html.dark .form-panel,html.dark .abox,html.dark .pbox,html.dark .rvbox,html.dark .cm-box,html.dark .drawer,html.dark .fx-ring,html.dark .fx-music,html.dark .toast{background:#13243c;color:#e3e9f2;border-color:#22385a}
+html.dark .card .vis{background:radial-gradient(circle at 50% 42%,#2a4468 0,#18304f 60%,#13243c 100%)}
+html.dark .card .line{background:#2a2414;color:#e6b955}
+html.dark .price b,html.dark .card .price b{color:#8fb4ff}
+html.dark header.main.solid,html.dark body.inner header.main{background:rgba(11,22,38,.92);color:#e3e9f2;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+html.dark input,html.dark select,html.dark textarea{background:#0f1e33;color:#e3e9f2;border-color:#2a4468}
+html.dark .pro{background:linear-gradient(135deg,#2a2414,#3a2f15);color:#f3e6c4}
+html.dark footer.site{background:linear-gradient(180deg,#071322,#040c17)}
+html.dark .fx-ring b,html.dark .fx-ring i{color:#e6b955}
+html.dark .fx-ring .t{stroke:#22385a}
+html.dark .fx-ring .v{stroke:#e6b955}
+html.dark img:not(.bg):not([src*=".png"]):not([src*=".svg"]){filter:brightness(.92)}
+html.dark ::selection{background:#e6b955;color:#0b1626}
+html.dark .fx-cur2 b{color:#0b1626}/* الليلي: باقي الصناديق والزراير البيضا */
+html.dark :is(button,select):not([style*="background"]):not(.st-sw):not(.st-dot):not(.add):not(.btn):not(.btn-primary):not(.btn-pay):not(.fx-theme):not(.cart-btn):not(.menu-btn):not(.lang-sw):not(.hs-dots button):not(.fcart):not(.aib):not(.fx-ring):not(.fx-music):not(header button):not(.drawer-head button){background-color:#13243c;color:#dbe4f0;border-color:#2a4468}
+html.dark :is(button,.cat,.ctl-tags button,.sizes button,.days button,.slots button).on:not([style*="background"]):not(.st-sw):not(.st-dot):not(.fx-ring):not(.fx-music){background:linear-gradient(135deg,#e6b955,#c9962e)!important;color:#0b1626!important;border-color:transparent!important}
+html.dark :is(.qb-row a,.picked div,.pb-m span,.pb-opts span,[class^="m-"] span,.quickbar,.col-detail,.svc .s,.info .box,.rev-empty,.st-tabs,.st-sel,.tp-card,.tp-art,.pb-note,.ltag,.ss-dom,.cmp-b,.st-tone,.btn-ghost-dark,.st-ghost){background-color:#13243c!important;color:#dbe4f0!important;border-color:#2a4468!important}
+html.dark .pb-note.ok{background:#12301f!important;color:#9fe0b6!important}
+html.dark .card .tag,html.dark .card .vis .tag{color:#0b1626}
+html.dark .cart-count{background:#e6b955!important;color:#0b1626!important}
+html.dark .btn-ghost-dark{color:#e3e9f2!important}
+html.dark .muted,html.dark small,html.dark .lead,html.dark .card p,html.dark .card .en{color:#9aabc2}html.dark :is(h1,h2,h3,h4):not(.can *):not(.st-sw *){color:#f1f5fb!important}
+html.dark .st-sw b,html.dark .st-sw small,html.dark .st-sw span{color:#0b2a4a!important}
+html.dark :is(label,.field label,.muted,small.muted,.tp-ar,.tp-en){color:#c9d4e3!important}
+html.dark .paytag{color:#7fd6a0!important}
+html.dark :is(.tp-art,.tp-body,.st-pane,.pd-info) a:not(.btn){color:#e6b955}
+html.dark .btn-ghost:not(.hero .btn-ghost),html.dark .info .btn,html.dark .col-detail .btn-ghost{color:#e3e9f2!important;border-color:#3a5578!important;background:transparent!important}
+html.dark .ss-b,html.dark a.btn:not(.btn-wa):not(.btn-primary):not(.btn-white):not(.os-go){color:#e3e9f2}
+html.dark .pkg-teaser,html.dark .pkg-teaser *:not(.btn):not(img){color:#e3e9f2}
+html.dark .pro .panel,html.dark .pro .panel *:not(input):not(select):not(textarea):not(.btn){color:#e3e9f2}html.dark :is(.panel,.form-panel){background:#13243c!important;color:#e3e9f2}
+html.dark .pkg-teaser .txt{background:linear-gradient(135deg,#13243c,#1a3152)!important}
+html.dark .pro p,html.dark .pro li{color:#e8dcc0!important}
+html.dark .fx-ring{background:#13243c!important}
+html.dark .fx-music{background:#13243c!important;color:#9aabc2}
+html.dark .fx-music.on{color:#e6b955}
+html.dark .info b,html.dark .info .box b{color:#e6b955!important}
+html.dark .col-detail .btn:not(.btn-wa){color:#e3e9f2!important;border-color:#3a5578!important}
+
+.fx-theme-f{display:none}
+@media (max-width:1100px){.nav-icons .fx-theme{display:none}.fx-theme-f{display:grid;position:fixed;left:24px;bottom:196px;z-index:62;width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,30,80,.15);font-size:16px}html.dark .fx-theme-f{background:#13243c!important;border-color:#2a4468}}
+@media (max-width:640px){.fx-theme-f{left:17px;bottom:184px;width:36px;height:36px}}

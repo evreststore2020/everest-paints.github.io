@@ -2,6 +2,7 @@
    إفرست للدهانات – منطق المتجر
    البيانات كلها في data/store.json (تُعدّل من admin.html) و data/colours.json
    ===================================================================== */
+try { if (localStorage.getItem("everest-theme") === "dark") document.documentElement.classList.add("dark") } catch (e) {}
 (async function () {
 const BASE = new URL("..", document.currentScript ? document.currentScript.src : location.href).href;
 const $ = s => document.querySelector(s);
@@ -620,7 +621,7 @@ if ($("#items")) {
       store.set("everest-my-orders", H.slice(0, 30)) } catch (e) {}
     /* الطلب اتسجّل: «شراء» لجوجل وفيسبوك (عشان الإعلانات تتعلم مين بيشتري) */
     track("purchase", {transaction_id: no, currency: "EGP", value: T.tot + FEE, shipping: FEE, coupon: disc ? disc.code : undefined, items: gaItems(T.L)});
-    showSuccess({no, due, method, mode: T.mode, msg});
+    showSuccess({no, due, method, mode: T.mode, msg}); setTimeout(() => window.everestConfetti && everestConfetti(), 250);
     SLOT = {d: "", p: ""}; store.set("everest-slot", SLOT); { const x = $("#slotF"); if (x) x.remove() }
     cart = {}; disc = null; REFD = null; refKey = ""; $("#codeIn").value = ""; save(); renderCart();
   };
@@ -1519,7 +1520,7 @@ if ("IntersectionObserver" in window) {
   const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target) } }), {rootMargin: "0px 0px -8% 0px"});
   $$(".reveal").forEach((el, i) => { el.style.transitionDelay = (el.matches(".pkg,.svc .s,.proj figure,.rv") ? (i % 4) * 90 : 0) + "ms"; io.observe(el) });
 } else $$(".reveal").forEach(el => el.classList.add("in"));
-{ const s = document.createElement("script"); s.src = BASE + "assets/fx.js?v=2"; s.defer = true; document.body.appendChild(s) }
+{ const s = document.createElement("script"); s.src = BASE + "assets/fx.js?v=3"; s.defer = true; document.body.appendChild(s) }
 
 /* ---------- صفحة المنتج (p/*.html) ---------- */
 const pid = document.body.dataset.product || (document.body.dataset.dynamic && new URLSearchParams(location.search).get("id"));

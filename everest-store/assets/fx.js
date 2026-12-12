@@ -165,7 +165,8 @@ function stop() {
   clearInterval(timer); timer = null; clearTimeout(endT); playing = false; paintM(); setTimeout(() => { if (!playing && AC) AC.suspend() }, 700);
 }
 function chime() {
-  if (!on || !AC || AC.state !== "running") return;
+  if (!on || !setupAudio()) return;
+  if (AC.state !== "running") { AC.resume().then(() => { master.gain.cancelScheduledValues(AC.currentTime); master.gain.setValueAtTime(.55, AC.currentTime); chime(); setTimeout(() => { if (!playing && AC) AC.suspend() }, 2000) }).catch(() => {}); return }
   const t = AC.currentTime; note(84, t, .9, .06, "triangle"); note(88, t + .08, 1.1, .05, "triangle");
 }
 const paintM = () => { if (!mb) return; mb.classList.toggle("on", on); mb.classList.toggle("play", playing); mb.setAttribute("aria-pressed", on); mb.title = on ? (EN ? "Turn music off" : "اقفل الموسيقى") : (EN ? "Turn music on" : "شغّل الموسيقى") };
@@ -178,4 +179,127 @@ const first = e => { if (e.target && e.target.closest && e.target.closest("#fxMu
 ["pointerdown", "keydown", "touchend"].forEach(t => addEventListener(t, first, true));
 window.everestMusic = () => ({on, playing, state: AC ? AC.state : "none", bars: step});
 document.addEventListener("visibilitychange", () => { if (!AC) return; if (document.hidden && playing) stop() });
+
+/* =====================================================================
+   ✨ Everest 3.0
+   ===================================================================== */
+const AR = !EN;
+/* ---------- [3] الفرشاة تحت العناوين ---------- */
+if ("IntersectionObserver" in window) {
+  const tio = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); tio.unobserve(en.target) } }), {rootMargin: "0px 0px -10% 0px"});
+  const wt = () => $$("h2.title:not(.fx-tw)").forEach(h => { h.classList.add("fx-tw"); tio.observe(h) });
+  wt(); setTimeout(wt, 1500); setTimeout(wt, 4000);
+} else $$("h2.title").forEach(h => h.classList.add("in"));
+
+/* ---------- [8] شاشة التحميل: بنشيل الكلاس بعد ما تخلص ---------- */
+if (H.classList.contains("ld")) setTimeout(() => H.classList.remove("ld"), 2300);
+
+/* ---------- [1] الثيم الليلي ---------- */
+const TK = "everest-theme";
+const isDark = () => H.classList.contains("dark");
+const icons = $(".nav-icons");
+if (icons) {
+  /* زرارين: واحد في الشريط (الكمبيوتر) وواحد عائم على الشمال (الموبايل) – CSS بيظهر المناسب */
+  icons.insertAdjacentHTML("afterbegin", `<button type="button" class="fx-theme" data-noi18n></button>`);
+  document.body.insertAdjacentHTML("beforeend", `<button type="button" class="fx-theme fx-theme-f" data-noi18n></button>`);
+  const TB = $$(".fx-theme");
+  const paintT = () => { const d = isDark(), t = d ? (EN ? "Light mode" : "الوضع النهاري") : (EN ? "Dark mode" : "الوضع الليلي"); TB.forEach(tb => { tb.textContent = d ? "☀️" : "🌙"; tb.title = t; tb.setAttribute("aria-label", t) }) };
+  paintT();
+  TB.forEach(tb => tb.onclick = () => {
+    const go = () => { H.classList.toggle("dark"); LS.set(TK, isDark() ? "dark" : "light"); paintT(); waves() };
+    if (document.startViewTransition) document.startViewTransition(go); else go();
+  });
+}
+
+/* ---------- [7] موجة بين الأقسام اللي لونها مختلف ---------- */
+const bgOf = el => {
+  const cs = getComputedStyle(el);
+  if (cs.backgroundImage && cs.backgroundImage !== "none") { const m = cs.backgroundImage.match(/rgba?\([^)]+\)|#[0-9a-f]{3,8}/i); if (m) return m[0] }
+  const b = cs.backgroundColor; return b && b !== "rgba(0, 0, 0, 0)" && b !== "transparent" ? b : getComputedStyle(document.body).backgroundColor;
+};
+function waves() {
+  $$(".fx-wave").forEach(w => w.remove());
+  const secs = $$("main > section, body > section, body > footer.site, main > footer.site").filter(s => !s.hidden && s.offsetHeight > 40);
+  let prev = null;
+  secs.forEach(s => {
+    const col = bgOf(s);
+    if (prev !== null && col !== prev && !s.classList.contains("hero")) {
+      s.classList.add("fx-wsec"); s.insertAdjacentHTML("afterbegin", `<i class="fx-wave" aria-hidden="true" style="--wc:${col}"></i>`);
+    }
+    prev = s.classList.contains("hero") ? "hero" : col;
+  });
+}
+if (!document.body.classList.contains("inner")) { waves(); setTimeout(waves, 2500); }
+
+/* ---------- [2] الهيرو: صور بتتبدّل والحيطة بتتدهن ---------- */
+const hero = $(".hero"), hbg = hero && $("img.bg", hero);
+if (hero && hbg) {
+  const px = (id, w) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
+  const W = innerWidth < 700 ? 900 : 1900;
+  const SL = [
+    {id: 6538933, c: "1140", h: "#cfc5b4", ar: "ساند", en: "Sand", room: ["الصالة", "Living room"]},
+    {id: 7746462, c: "8469", h: "#8a8774", ar: "غرين ليف", en: "Green Leaf", room: ["أوضة النوم", "Bedroom"]},
+    {id: 2029685, c: "20118", h: "#9b6c5c", ar: "أمبر ريد", en: "Amber Red", room: ["الشقة", "Apartment"]},
+    {id: 36284862, c: "5180", h: "#526064", ar: "أوسلو", en: "Oslo", room: ["الواجهة", "Exterior"]}
+  ];
+  const box = document.createElement("div"); box.className = "hs"; box.setAttribute("aria-hidden", "true");
+  box.innerHTML = SL.map((s, i) => `<div class="hs-s${i ? "" : " on"}"><img ${i ? "data-src" : "src"}="${i ? px(s.id, W) : hbg.currentSrc || hbg.src}" alt=""><div class="hs-p" style="background:${s.h}"></div><span class="hs-roll"></span></div>`).join("");
+  hbg.replaceWith(box);
+  hero.insertAdjacentHTML("beforeend", `<a class="hs-chip" id="hsChip" data-noi18n href="studio.html?c=1140"></a><div class="hs-dots" data-noi18n>${SL.map((s, i) => `<button type="button" aria-label="${i + 1}"${i ? "" : ' class="on"'}></button>`).join("")}</div>`);
+  const S = $$(".hs-s", box), chip = $("#hsChip"), dots = $$(".hs-dots button", hero);
+  let cur = 0, tm = null;
+  const load = i => { const im = S[i] && $("img[data-src]", S[i]); if (im) { im.src = im.dataset.src; im.removeAttribute("data-src") } };
+  const show = i => {
+    S[cur].classList.remove("on", "paint"); dots[cur].classList.remove("on"); chip.classList.remove("on");
+    cur = (i + S.length) % S.length; const s = SL[cur]; load(cur); load(cur + 1);
+    S[cur].classList.add("on"); dots[cur].classList.add("on");
+    setTimeout(() => S[cur] && S[cur].classList.add("paint"), 900);
+    setTimeout(() => { chip.href = "studio.html?c=" + s.c; chip.innerHTML = `<i style="background:${s.h}"></i><span>${EN ? s.room[1] : s.room[0]} · <b>${EN ? s.en : s.ar}</b> ${s.c} · <u>${EN ? "Try it ←" : "جرّبه ←"}</u></span>`; chip.classList.add("on") }, 2400);
+  };
+  const auto = () => { clearInterval(tm); tm = setInterval(() => { if (!document.hidden && scrollY < innerHeight) show(cur + 1) }, 7000) };
+  dots.forEach((d, i) => d.onclick = () => { show(i); auto() });
+  load(1); show(0); auto();
+}
+
+/* ---------- [9] ماوس فرشاة (الكمبيوتر بس) ---------- */
+if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+  document.body.insertAdjacentHTML("beforeend", `<i class="fx-cur" aria-hidden="true"></i><i class="fx-cur2" aria-hidden="true" data-noi18n><b>${EN ? "View" : "شوف"}</b></i>`);
+  const d1 = $(".fx-cur"), d2 = $(".fx-cur2");
+  let mx = -100, my = -100, rx = -100, ry = -100, raf = 0;
+  const loop = () => { rx += (mx - rx) * .2; ry += (my - ry) * .2; d2.style.transform = `translate(${rx}px,${ry}px)`; raf = Math.abs(mx - rx) + Math.abs(my - ry) > .3 ? requestAnimationFrame(loop) : 0 };
+  addEventListener("pointermove", e => {
+    if (e.pointerType !== "mouse") return;
+    mx = e.clientX; my = e.clientY; d1.style.transform = `translate(${mx}px,${my}px)`; H.classList.add("fx-curon");
+    const t = e.target, field = t.closest && t.closest("input,textarea,select,iframe,[contenteditable]");
+    H.classList.toggle("fx-curon", !field);
+    H.classList.toggle("fx-view", !!(t.closest && t.closest(".card .vis, .proj figure, .hs-chip, .sw-card")));
+    H.classList.toggle("fx-hov", !!(t.closest && t.closest("a,button,label,[role=button],.circle")));
+    if (!raf) raf = requestAnimationFrame(loop);
+  }, {passive: true});
+  document.addEventListener("mouseleave", () => H.classList.remove("fx-curon"));
+  addEventListener("pointerdown", () => H.classList.add("fx-down"), {passive: true});
+  addEventListener("pointerup", () => H.classList.remove("fx-down"), {passive: true});
+}
+
+/* ---------- [11] احتفال بعد الطلب (ألوان جوتن بتنزل) ---------- */
+window.everestConfetti = () => {
+  const cv = document.createElement("canvas"); cv.className = "fx-confetti"; document.body.appendChild(cv);
+  const x = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+  const fit = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0) }; fit();
+  const COL = ["#e6b955", "#c9962e", "#003087", "#0b2a4a", "#cfc5b4", "#9b6c5c", "#8a8774", "#526064", "#b48368", "#ffffff"];
+  const P = Array.from({length: innerWidth < 700 ? 110 : 190}, (_, i) => ({
+    x: innerWidth / 2 + (Math.random() - .5) * 120, y: innerHeight * .35, vx: (Math.random() - .5) * 14, vy: -Math.random() * 13 - 4,
+    w: 6 + Math.random() * 8, h: 8 + Math.random() * 10, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: COL[i % COL.length], drop: Math.random() < .3
+  }));
+  const t0 = performance.now();
+  const fr = t => {
+    const k = (t - t0) / 1000; x.clearRect(0, 0, innerWidth, innerHeight);
+    P.forEach(p => { p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      x.save(); x.globalAlpha = Math.max(0, Math.min(1, 3.6 - k)); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c;
+      if (p.drop) { x.beginPath(); x.arc(0, 0, p.w / 2, 0, 7); x.fill() } else x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * .55);
+      x.restore() });
+    if (k < 3.7) requestAnimationFrame(fr); else cv.remove();
+  };
+  requestAnimationFrame(fr); chime();
+};
 })();
