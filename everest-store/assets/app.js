@@ -1979,7 +1979,120 @@ if (SB && !preview) SB.select("site_data", "select=value&key=eq.ticker").then(r 
   /* زيارة جديدة لعميل مسجّل → بتظهر في اللوحة (مرة كل 6 ساعات بالكتير) */
   if (ok() && !preview && Date.now() - (+store.get(SEEN, 0) || 0) > 6 * 3600e3) { store.set(SEEN, Date.now()); logEvent("login", {name: ME.name, phone: ME.phone, area: ME.area, details: "الإيميل: " + ME.email + "\nنوع العميل: " + ME.type}) }
 })();
-/* ---------- 🤖 مساعد إفرست الذكي (بيكلم Supabase Edge Function: ai-chat) ---------- */
+/* ---------- 💬 مساعد إفرست المجاني (من غير ذكاء اصطناعي) ----------
+   بيشتغل لما المساعد الذكي مقفول (S.aiChat مش true). بيرد من بيانات الموقع نفسه:
+   المنتجات والأسعار والألوان والباقات والتوصيل والدفع والعنوان – وأي سؤال مش فاهمه بيحوّله واتساب.
+   أول ما المساعد الذكي يتفعّل من اللوحة، ده بيختفي لوحده والذكي ياخد مكانه. */
+(() => {
+  const AI_EP = window.EVEREST_AI_URL || (SB ? SB.base + "/functions/v1/ai-chat" : "");
+  if ((AI_EP && S.aiChat === true) || preview || new URLSearchParams(location.search).get("ai") === "0") return;
+  const T = (ar, en) => EN ? en : ar;
+  const pn = p => EN && p.en ? p.en : p.ar;
+  document.body.insertAdjacentHTML("beforeend", `<button class="aib" id="aiBtn" type="button" aria-label="${T("مساعد إفرست", "Everest assistant")}" data-noi18n><span>💬</span><b>${T("اسأل المساعد", "Ask us")}</b></button>
+<div class="aip fb" id="aiPanel" hidden role="dialog" aria-label="${T("مساعد إفرست", "Everest assistant")}" data-noi18n><div class="aip-h"><span class="aip-av">🎨</span><div><b>${T("مساعد إفرست", "Everest assistant")}</b><small>${T("ردود فورية من بيانات المحل", "Instant answers from our store")}</small></div><button type="button" class="aip-new" id="aiNew" title="${T("من الأول", "Start over")}">↺</button><button type="button" class="aip-x" id="aiX" aria-label="${T("إغلاق", "Close")}">✕</button></div>
+<div class="aip-log" id="aiLog" aria-live="polite"></div><form class="aip-f" id="aiF"><input id="aiQ" maxlength="200" autocomplete="off" placeholder="${T("اكتب اسم منتج أو كود لون أو سؤالك…", "Type a product, colour code or question…")}" aria-label="${T("سؤالك", "Your question")}"><button class="btn btn-primary" type="submit" aria-label="${T("إرسال", "Send")}">➤</button></form></div>`);
+  const btn = $("#aiBtn"), panel = $("#aiPanel"), log = $("#aiLog"), q = $("#aiQ");
+  const scroll = () => setTimeout(() => log.scrollTop = log.scrollHeight, 30);
+  const say = (html, chips) => { log.insertAdjacentHTML("beforeend", `<div class="aim bot">${html}${chips && chips.length ? `<div class="aisug fb-chips">${chips.map(([k, l]) => `<button type="button" data-go="${k}">${l}</button>`).join("")}</div>` : ""}</div>`); scroll() };
+  const me = t => { log.insertAdjacentHTML("beforeend", `<div class="aim me">${esc(t)}</div>`); scroll() };
+  const needCols = () => COLS && COLS.length ? Promise.resolve() : fetch(BASE + "data/colours.json").then(r => r.json()).then(j => { if (Array.isArray(j) && !(COLS && COLS.length)) COLS = j }).catch(() => {});
+  const typing = fn => { log.insertAdjacentHTML("beforeend", `<div class="aim bot aity"><i></i><i></i><i></i></div>`); scroll(); Promise.all([needCols(), new Promise(r => setTimeout(r, 450))]).then(() => { const t = log.querySelector(".aity"); t && t.remove(); fn() }) };
+  const link = (href, txt, cls = "", ext) => `<a class="aia ${cls}" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ""}>${txt}</a>`;
+  const waL = (t = T("استفسار من مساعد الموقع", "Question from the website")) => S.whatsapp ? link(wa(t), T("💬 كلّم الفرع واتساب", "💬 WhatsApp the shop"), "wa", 1) : "";
+  const row = a => `<div class="aia-row">${a.filter(Boolean).join("")}</div>`;
+  const MENU = [["calc", T("🧮 احسب الكمية", "🧮 How much paint?")], ["price", T("💰 الأسعار", "💰 Prices")], ["colour", T("🎨 ساعدني أختار لون", "🎨 Help me pick a colour")], ["pkg", T("🏠 باقات دهان الشقق", "🏠 Apartment packages")], ["delivery", T("🚚 التوصيل", "🚚 Delivery")], ["pay", T("💳 طرق الدفع", "💳 Payment")], ["where", T("📍 العنوان والمواعيد", "📍 Address & hours")], ["track", T("📦 تتبّع طلبي", "📦 Track my order")], ["wa", T("💬 كلّم حد من المحل", "💬 Talk to the shop")]];
+  const more = [["menu", T("↩️ القايمة", "↩️ Menu")], ["wa", T("💬 واتساب", "💬 WhatsApp")]];
+  const priceTxt = p => { if (PLOCK()) return T("سجّل علشان تشوف السعر", "Sign in to see the price"); const u = unitPrice(p); return u != null ? T(`من ${fmt(u)} / ${uName(p.u)}`, `from ${fmt(u)} / ${p.u === "لتر" ? "L" : p.u || "L"}`) : T("السعر بعد التأكيد", "Price on request") };
+  const prodLine = p => `<div class="fb-p"><a href="${esc(pageUrl(p))}"><b>${esc(pn(p))}</b></a><small>${esc(priceTxt(p))}${OOS(p) ? T(" · ⛔ خلصان حالياً", " · ⛔ out of stock") : ""}</small></div>`;
+  const CALCP = P.filter(p => ["interior", "exterior", "deco", "wood"].includes(p.cat) && +p.cov > 0 && !OOS(p));
+  const act = {
+    menu() { say(T("أهلاً بيك 👋 أنا مساعد إفرست. اختار اللي محتاجه، أو اكتب اسم منتج أو كود لون:", "Hi 👋 I'm the Everest assistant. Pick what you need, or type a product name or colour code:"), MENU) },
+    calc() {
+      if (!CALCP.length) return say(T("افتح حاسبة الدهان وهي تحسبلك بالظبط:", "Open the paint calculator:") + row([link(BASE + "#calc", T("🧮 الحاسبة", "🧮 Calculator"))]), more);
+      say(`${T("اكتب مقاسات الأوضة بالمتر:", "Room size in metres:")}<form class="fb-calc"><label>${T("الطول", "Length")}<input name="l" type="number" step="0.1" min="1" max="30" value="4" inputmode="decimal"></label><label>${T("العرض", "Width")}<input name="w" type="number" step="0.1" min="1" max="30" value="4" inputmode="decimal"></label><label>${T("الارتفاع", "Height")}<input name="h" type="number" step="0.1" min="2" max="6" value="${S.wallFactor && S.wallFactor < 4 ? S.wallFactor : 2.8}" inputmode="decimal"></label><label class="fb-wide">${T("الدهان", "Paint")}<select name="p">${CALCP.map(p => `<option value="${esc(p.id)}">${esc(pn(p))}</option>`).join("")}</select></label><label class="fb-chk"><input type="checkbox" name="ceil"> ${T("والسقف كمان", "Include ceiling")}</label><button class="btn btn-primary" type="submit">${T("احسب", "Calculate")}</button></form>`);
+    },
+    price() { say(T("اختار القسم:", "Pick a category:"), CATS.filter(c => c.id !== "all" && P.some(p => p.cat === c.id)).map(c => ["cat:" + c.id, esc(c.name)]).concat([["menu", T("↩️ القايمة", "↩️ Menu")]])) },
+    cat(id) {
+      const L = P.filter(p => p.cat === id).sort((a, b) => (b.best ? 1 : 0) - (a.best ? 1 : 0)).slice(0, 7);
+      say(`<b>${esc(catLabel(id))}</b>${L.map(prodLine).join("")}${PLOCK() ? `<small class="fb-note">${T("الأسعار بتظهر بعد التسجيل.", "Prices show after you sign in.")}</small>` : `<small class="fb-note">${T("سعر الأبيض. الألوان بتتسعّر حسب الكود في السلة.", "White price. Colours are priced by code in the cart.")}</small>`}` + row([link(BASE + `?cat=${encodeURIComponent(id)}#shop`, T("🛒 شوف القسم كله", "🛒 See all"))]), more);
+    },
+    colour() { say(T("هتدهن فين؟", "Which space?"), [["room:living", T("🛋️ الصالة", "🛋️ Living room")], ["room:bed", T("🛏️ أوضة النوم", "🛏️ Bedroom")], ["room:kids", T("🧸 أوضة الأطفال", "🧸 Kids' room")], ["room:kitchen", T("🍳 المطبخ والحمام", "🍳 Kitchen & bath")], ["room:ext", T("🏠 الواجهة", "🏠 Exterior")], ["menu", T("↩️ القايمة", "↩️ Menu")]]) },
+    room(r) {
+      const FAM = {living: ["beige", "white", "grey", "brown"], bed: ["blue", "green", "beige", "pink"], kids: ["yellow", "green", "blue", "pink"], kitchen: ["white", "yellow", "green", "beige"], ext: ["beige", "brown", "white", "grey"]}[r] || ["beige"];
+      const lum = h => { const m = String(h).match(/[0-9a-f]{2}/gi); if (!m) return 0; const [R, G, B] = m.map(x => parseInt(x, 16)); return (R * .299 + G * .587 + B * .114) / 255 };
+      const pick = [];
+      FAM.forEach(fm => { const L = COLS.filter(c => c.f === fm && lum(c.h) > (r === "ext" ? .5 : .62) && lum(c.h) < .93); for (let i = 0; i < 2 && L.length; i++) pick.push(L.splice(Math.floor(L.length * (i ? .7 : .25)), 1)[0]) });
+      const tip = {living: T("الصالة: درجات البيج والرمادي الدافي بتوسّع المكان وبتمشي مع أي عفش.", "Living: warm beiges and greys open up the space."), bed: T("أوضة النوم: الأزرق والأخضر الهادي بيريّحوا، والبيج آمن دايماً.", "Bedroom: calm blues and greens relax; beige is always safe."), kids: T("الأطفال: ألوان مبهجة بس فاتحة، واختار دهان قابل للغسيل.", "Kids: cheerful but light colours, in a washable paint."), kitchen: T("المطبخ والحمام: ألوان فاتحة ودهان بيستحمل الرطوبة والغسيل.", "Kitchen & bath: light colours in a moisture-resistant paint."), ext: T("الواجهة: البيج والبني الفاتح بيستحملوا الشمس والتراب أكتر من الأبيض.", "Exterior: beige and light brown handle sun and dust better than white.")}[r];
+      say(`${tip}<div class="aia-row">${pick.filter(Boolean).map(c => link(BASE + "studio.html?c=" + encodeURIComponent(c.c), `<i style="background:${esc(c.h)}"></i>${esc(c.n)} ${esc(c.c)}`)).join("")}</div>` + row([link(BASE + "studio.html?tab=viz", T("📷 جرّب اللون على صورة أوضتك", "📷 Try it on your room photo")), link(BASE + "studio.html", T("🎨 كل الألوان", "🎨 All colours"))]), more);
+    },
+    pkg() {
+      const K = (DATA.packages || []).filter(k => k && k.active !== false).slice(0, 4);
+      say(T("باقات دهان الشقة كاملة: خامات جوتن + تنفيذ، من المعاينة لآخر لمسة.", "Full apartment packages: Jotun materials + application.") + (K.length ? `<ul class="fb-ul">${K.map(k => `<li><b>${esc(k.name || k.n || "")}</b>${k.tag ? ` <small>${esc(k.tag)}</small>` : ""}</li>`).join("")}</ul>` : "") + row([link(BASE + "#packages", T("🏠 شوف الباقات واحسب لشقتك", "🏠 See packages")), link(BASE + "#contact", T("📅 احجز معاينة مجانية", "📅 Book a free visit"))]), more);
+    },
+    delivery() {
+      const D = S.delivery || {}, Z = (D.zones || []).filter(z => z && z.n);
+      say(`<b>${T("التوصيل", "Delivery")}</b>${Z.length ? `<ul class="fb-ul">${Z.map(z => `<li>${esc(String(z.n).trim())}: ${z.p ? fmt(z.p) : T("مجاناً", "free")}</li>`).join("")}</ul>` : `<p>${T("بنوصّل داخل القاهرة – اسألنا على منطقتك.", "We deliver within Cairo – ask about your area.")}</p>`}${D.pickup ? `<p>${T("✓ وتقدر تستلم من الفرع ببلاش.", "✓ Free pickup from the shop.")}</p>` : ""}<p>${T("تختار في السلة ميعاد التوصيل: الصبح أو بعد الضهر أو بالليل (الجمعة إجازة).", "Pick a delivery slot in the cart: morning, afternoon or evening (Friday off).")}</p>` + row([waL(T("استفسار عن التوصيل", "Delivery question"))]), more);
+    },
+    pay() {
+      const L = [PAY.cod && T("💵 كاش عند الاستلام", "💵 Cash on delivery"), PAY.instapay && T("⚡ إنستاباي", "⚡ InstaPay"), PAY.vf && T("📱 فودافون كاش ومحافظ الموبايل", "📱 Vodafone Cash & wallets")].filter(Boolean);
+      say(`<b>${T("طرق الدفع", "Payment")}</b><ul class="fb-ul">${L.map(x => `<li>${x}</li>`).join("")}</ul><small class="fb-note">${T("الأبيض والألوان الجاهزة بسعر ثابت تدفعها وقت الطلب. الألوان المتلوّنة بنأكد سعرها معاك الأول.", "Fixed-price items are paid at checkout; tinted colours are confirmed with you first.")}</small>`, more);
+    },
+    where() {
+      const days = ["الأحد", "الإتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت"], dEN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const h = n => { n = +n; return EN ? `${n % 12 || 12} ${n < 12 ? "am" : "pm"}` : `${n % 12 || 12} ${n < 12 ? "الصبح" : n < 17 ? "الضهر" : "بالليل"}` };
+      const off = S.closedDays != null ? [].concat(S.closedDays).map(d => EN ? dEN[d] : days[d]).filter(Boolean).join("، ") : "";
+      const map = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(S.plusCode ? S.plusCode + " " + (S.address || "") : (S.address || "إفرست للدهانات المرج"));
+      say(`<b>📍 ${esc(S.address || "")}</b><p>🕘 ${T("كل يوم من", "Open daily")} ${h(S.openHour ?? 9)} ${T("لحد", "to")} ${h(S.closeHour ?? 21)}${off ? T(` – إجازة يوم ${off}`, ` – closed ${off}`) : ""}</p>` + row([link(map, T("🗺️ افتح الخريطة", "🗺️ Open map"), "", 1), S.phone ? link("tel:" + S.phone, `📞 ${esc(S.phoneDisplay || S.phone)}`) : "", waL()]), more);
+    },
+    track() { const a = document.createElement("a"); a.href = "#track"; a.hidden = true; document.body.appendChild(a); a.click(); a.remove(); say(T("فتحتلك صفحة التتبّع – اكتب رقم الطلب ورقم موبايلك.", "Opened order tracking – enter your order number and phone."), more) },
+    wa() { say(T("تمام، كلّمنا على الواتساب وحد من المحل هيرد عليك:", "Sure – message us on WhatsApp:") + row([waL()]), [["menu", T("↩️ القايمة", "↩️ Menu")]]) }
+  };
+  /* فهم الكلام المكتوب */
+  const B = s => new RegExp("(?:^|[\\s،,.?!؟])(?:" + s + ")", "i");
+  const KW = [[B("توصيل|التوصيل|شحن|الشحن|بتوصلو|توصلو|delivery|deliver|shipping"), "delivery"], [B("دفع|الدفع|فيزا|كاش|انستا|فودافون|محفظ|pay|cash|card|instapay"), "pay"], [B("عنوان|العنوان|فين\\s|فين$|فينكم|مكانكم|لوكيشن|خريط|الخريط|مواعيد|المواعيد|بتفتحو|بتقفلو|الفرع|address|where|hours|open|location"), "where"], [B("تتبع|اتتبع|طلبي|الاوردر|اوردر|order|track"), "track"], [B("باقه|باقات|الباقات|شقه كامل|package"), "pkg"], [B("كام لتر|كميه|الكميه|احسب|مساحه|متر|how much paint|litres?|liters?|quantity|area"), "calc"], [B("سعر|اسعار|الاسعار|بكام|تمن|ثمن|price|prices|cost|how much"), "price"], [B("لون|الوان|الالوان|درجه|colou?rs?"), "colour"], [B("واتس|كلم|اكلم|تليفون|رقمكم|whats|call|phone|human"), "wa"], [B("اهلا|السلام|سلام|هاي|مرحبا|ازيك|hello|hi$|hi\\s|hey"), "menu"]];
+  function answer(text) {
+    const n = normAr(text).trim();
+    const code = (n.match(/\b\d{3,5}\b/) || [])[0];
+    if (code) { const cc = COLS.find(x => x.c === code || x.c === code.padStart(4, "0")); if (cc) return say(`${T("ده اللون", "That's")} <b>${esc(cc.n)} ${esc(cc.c)}</b>` + row([link(BASE + "studio.html?c=" + encodeURIComponent(cc.c), `<i style="background:${esc(cc.h)}"></i>${T("شوفه وجرّبه", "View & try it")}`), link(BASE + "studio.html?c=" + encodeURIComponent(cc.c) + "&tab=viz", T("📷 على صورة أوضتك", "📷 On your room photo"))]), more) }
+    const intent = (KW.find(([re]) => re.test(n)) || [])[1];
+    if (intent && !["price", "colour", "menu"].includes(intent)) return act[intent]();
+    const STOP = /^(عايز|عاوز|محتاج|ممكن|اعرف|سعر|بكام|دهان|دهانات|لون|الوان|بتاع|علشان|عشان|كده|ايه|انا|what|much|price|paint|colou?r|want|need|have|your|with|from|this|that)$/;
+    const AL = w => w.replace(/^(بال|وال|ال)(?=.{3})/, ""), W = n.split(/[\s،,.?!؟]+/).filter(w => w.length >= 4 && !STOP.test(w)).map(AL);
+    const hit = (s, w) => normAr(s).split(/[\s\-–()]+/).map(AL).some(x => x.startsWith(w) || (w.length >= 5 && x.includes(w)));
+    if (W.length) {
+      const sc = P.map(p => [p, W.reduce((a, w) => a + (hit([p.ar, p.en, p.line].join(" "), w) ? 1 : 0), 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
+      if (sc.length) return say(T("لقيت دول:", "Found these:") + sc.map(prodLine).join(""), more);
+      const cn = COLS.filter(x => W.some(w => hit(x.n, w))).slice(0, 6);
+      if (cn.length) return say(T("ألوان بالاسم ده:", "Colours with that name:") + `<div class="aia-row">${cn.map(x => link(BASE + "studio.html?c=" + encodeURIComponent(x.c), `<i style="background:${esc(x.h)}"></i>${esc(x.n)} ${esc(x.c)}`)).join("")}</div>`, more);
+    }
+    if (/(خصم|عرض|عروض|كوبون|discount|offer|coupon)/.test(n)) return say(T("العروض الحالية بتظهر في شريط أعلى الموقع، ولو معاك كود خصم بتكتبه في السلة. للكميات الكبيرة والمقاولين كلّمنا واتساب على سعر خاص.", "Current offers show in the top bar; enter a discount code in the cart. For large quantities, WhatsApp us for a special price.") + row([waL(text), link(BASE + "#pro", T("👷 للمقاولين والجملة", "👷 Contractors & wholesale"))]), more);    say(T("معلش مش فاهم قوي 🙏 اختار من دول، أو ابعت سؤالك واتساب وحد من المحل هيرد عليك.", "Sorry, I didn't get that 🙏 Pick an option, or send us your question on WhatsApp.") + row([waL(text)]), MENU);
+    if (intent) return act[intent]();
+  }
+  log.addEventListener("click", e => {
+    const b = e.target.closest("[data-go]"); if (!b) return;
+    const [k, v] = b.dataset.go.split(":"); me(b.textContent.trim());
+    b.closest(".fb-chips") && b.closest(".fb-chips").querySelectorAll("button").forEach(x => x.disabled = true);
+    typing(() => act[k] && act[k](v)); track("assistant_click", {topic: k});
+  });
+  log.addEventListener("submit", e => {
+    const fm = e.target.closest(".fb-calc"); if (!fm) return; e.preventDefault();
+    const g = k => Math.max(0, parseFloat(fm.elements[k].value) || 0), p = byId(fm.elements.p.value); if (!p) return;
+    const L = g("l"), Wd = g("w"), Ht = g("h"); if (!L || !Wd || !Ht) return;
+    const walls = Math.max(0, 2 * (L + Wd) * Ht - 3.5), area = +(walls + (fm.elements.ceil.checked ? L * Wd : 0)).toFixed(1);
+    const qty = +(area * 2 / p.cov * 1.05).toFixed(1), plan = packPlan(p, qty), cost = plan && !PLOCK() ? planCost(plan) : null;
+    me(`${L} × ${Wd} × ${Ht}`);
+    typing(() => say(`<b>${esc(pn(p))}</b><p>${T("مساحة الدهان تقريباً", "Paint area ≈")} <b>${num(area)} ${T("م²", "m²")}</b> ${T("(طبقتين)", "(2 coats)")}<br>${T("محتاج حوالي", "You need about")} <b>${num(qty)} ${esc(uName(p.u))}</b>${plan ? `<br>${T("يعني", "=")} <b>${esc(planTxt(plan))}</b>` : ""}${cost != null ? `<br>${T("التكلفة بالأبيض ≈", "Cost in white ≈")} <b>${fmt(cost)}</b>` : ""}</p><small class="fb-note">${T("حساب تقريبي بعد خصم باب وشباك. للمعجون والبرايمر استخدم الحاسبة الكاملة.", "Approximate, minus a door and a window. Use the full calculator for putty and primer.")}</small>` + row([link(pageUrl(p), T("🛒 صفحة المنتج", "🛒 Product page")), link(BASE + "#calc", T("🧮 الحاسبة الكاملة", "🧮 Full calculator"))]), more));
+    track("assistant_calc", {product: p.id});
+  });
+  let started = false;
+  const show = v => { panel.hidden = !v; btn.classList.toggle("on", v); if (v && !started) { started = true; act.menu() } if (v) setTimeout(() => innerWidth > 700 && q.focus(), 60) };
+  btn.onclick = () => show(panel.hidden);
+  $("#aiX").onclick = () => show(false);
+  $("#aiNew").onclick = () => { log.innerHTML = ""; act.menu() };
+  $("#aiF").onsubmit = e => { e.preventDefault(); const t = q.value.trim().slice(0, 200); if (!t) return; q.value = ""; me(t); typing(() => answer(t)); track("assistant_text", {}) };
+  addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) show(false) });
+  window.everestAI = t => { show(true); if (t) { me(t); typing(() => answer(t)) } };
+})();/* ---------- 🤖 مساعد إفرست الذكي (بيكلم Supabase Edge Function: ai-chat) ---------- */
 (() => {
   const CFG = window.EVEREST_CONFIG || {};
   const EP = window.EVEREST_AI_URL || (SB ? SB.base + "/functions/v1/ai-chat" : "");

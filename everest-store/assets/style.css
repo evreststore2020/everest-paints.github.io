@@ -1553,3 +1553,31 @@ html.dark .col-detail .btn:not(.btn-wa){color:#e3e9f2!important;border-color:#3a
 .fx-theme-f{display:none}
 @media (max-width:1100px){.nav-icons .fx-theme{display:none}.fx-theme-f{display:grid;position:fixed;left:24px;bottom:196px;z-index:62;width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,30,80,.15);font-size:16px}html.dark .fx-theme-f{background:#13243c!important;border-color:#2a4468}}
 @media (max-width:640px){.fx-theme-f{left:17px;bottom:184px;width:36px;height:36px}}
+
+/* ===== 💬 المساعد المجاني ===== */
+.aip.fb .aim.bot{max-width:94%}
+.fb-chips{margin-top:10px;flex-direction:row;flex-wrap:wrap}
+.fb-chips button{border-style:solid;background:#f3f6fc}
+.fb-chips button:hover{background:var(--jotun-blue,#003087);color:#fff}
+.fb-chips button:disabled{opacity:.45;pointer-events:none}
+.fb-p{display:flex;flex-direction:column;padding:7px 0;border-bottom:1px dashed #e4e6ea}
+.fb-p:last-of-type{border-bottom:0}
+.fb-p a{color:var(--jotun-blue,#003087);text-decoration:none}
+.fb-p small{color:#6b7280;font-size:12.5px}
+.fb-note{display:block;color:#6b7280;font-size:12px;margin-top:6px;line-height:1.5}
+.fb-ul{margin:6px 0;padding-inline-start:18px}
+.fb-calc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.fb-calc label{display:flex;flex-direction:column;font-size:12px;color:#6b7280;gap:3px}
+.fb-calc input,.fb-calc select{width:100%;border:1px solid #d5d9e0;border-radius:8px;padding:7px 8px;font:inherit;font-size:14px;color:#111;background:#fff}
+.fb-calc .fb-wide{grid-column:1/-1}
+.fb-calc .fb-chk{grid-column:1/-1;flex-direction:row;align-items:center;gap:6px;font-size:13px}
+.fb-calc .fb-chk input{width:auto}
+.fb-calc .btn{grid-column:1/-1;padding:9px}
+html.dark .aip{background:#13243c}
+html.dark .aip-log{background:#0f1e33}
+html.dark .aim.bot{background:#13243c;border-color:#22385a;color:#e3e9f2}
+html.dark .fb-p a,html.dark .aia{color:#8fb4ff}
+html.dark .aia{background:#1a2e4a;border-color:#2a4468}
+html.dark .fb-chips button{background:#1a2e4a;color:#dbe4f0;border-color:#3a5578}
+html.dark .aip-f{background:#13243c;border-color:#22385a}
+html.dark .fb-calc input,html.dark .fb-calc select{background:#0f1e33;color:#e3e9f2;border-color:#2a4468}
