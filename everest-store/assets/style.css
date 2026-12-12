@@ -1479,18 +1479,6 @@ html.ld.efx .hero h1,html.ld.efx .hero .chip{animation-delay:1.3s}
 html.ld.efx .hero .wrap>p{animation-delay:1.45s}
 html.ld.efx .hero .ctas{animation-delay:1.6s}
 
-/* ---------- [9] ماوس فرشاة (الكمبيوتر بس) ---------- */
-.fx-cur,.fx-cur2{position:fixed;left:0;top:0;z-index:9000;pointer-events:none;border-radius:50%;opacity:0;transition:opacity .3s}
-.fx-cur{width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:var(--e-gold)}
-.fx-cur2{width:38px;height:38px;margin:-19px 0 0 -19px;border:1.5px solid rgba(201,150,46,.75);display:grid;place-items:center;transition:opacity .3s,width .3s var(--ease),height .3s var(--ease),margin .3s var(--ease),background .3s,border-color .3s}
-.fx-cur2 b{font:700 12px var(--e-head);color:#0b2a4a;opacity:0;transition:opacity .2s}
-html.fx-curon .fx-cur,html.fx-curon .fx-cur2{opacity:1}
-html.fx-curon.fx-hov .fx-cur2{width:56px;height:56px;margin:-28px 0 0 -28px;background:rgba(230,185,85,.18)}
-html.fx-curon.fx-view .fx-cur2{width:76px;height:76px;margin:-38px 0 0 -38px;background:var(--e-gold-2);border-color:var(--e-gold-2)}
-html.fx-curon.fx-view .fx-cur2 b{opacity:1}
-html.fx-curon.fx-view .fx-cur{opacity:0}
-html.fx-curon.fx-down .fx-cur2{width:28px;height:28px;margin:-14px 0 0 -14px}
-
 /* ---------- [11] احتفال بعد الطلب ---------- */
 .fx-confetti{position:fixed;inset:0;z-index:9500;pointer-events:none}
 
@@ -1537,7 +1525,7 @@ html.dark .fx-ring .t{stroke:#22385a}
 html.dark .fx-ring .v{stroke:#e6b955}
 html.dark img:not(.bg):not([src*=".png"]):not([src*=".svg"]){filter:brightness(.92)}
 html.dark ::selection{background:#e6b955;color:#0b1626}
-html.dark .fx-cur2 b{color:#0b1626}/* الليلي: باقي الصناديق والزراير البيضا */
+/* الليلي: باقي الصناديق والزراير البيضا */
 html.dark :is(button,select):not([style*="background"]):not(.st-sw):not(.st-dot):not(.add):not(.btn):not(.btn-primary):not(.btn-pay):not(.fx-theme):not(.cart-btn):not(.menu-btn):not(.lang-sw):not(.hs-dots button):not(.fcart):not(.aib):not(.fx-ring):not(.fx-music):not(header button):not(.drawer-head button){background-color:#13243c;color:#dbe4f0;border-color:#2a4468}
 html.dark :is(button,.cat,.ctl-tags button,.sizes button,.days button,.slots button).on:not([style*="background"]):not(.st-sw):not(.st-dot):not(.fx-ring):not(.fx-music){background:linear-gradient(135deg,#e6b955,#c9962e)!important;color:#0b1626!important;border-color:transparent!important}
 html.dark :is(.qb-row a,.picked div,.pb-m span,.pb-opts span,[class^="m-"] span,.quickbar,.col-detail,.svc .s,.info .box,.rev-empty,.st-tabs,.st-sel,.tp-card,.tp-art,.pb-note,.ltag,.ss-dom,.cmp-b,.st-tone,.btn-ghost-dark,.st-ghost){background-color:#13243c!important;color:#dbe4f0!important;border-color:#2a4468!important}

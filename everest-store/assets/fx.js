@@ -261,26 +261,6 @@ if (hero && hbg) {
   load(1); show(0); auto();
 }
 
-/* ---------- [9] ماوس فرشاة (الكمبيوتر بس) ---------- */
-if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-  document.body.insertAdjacentHTML("beforeend", `<i class="fx-cur" aria-hidden="true"></i><i class="fx-cur2" aria-hidden="true" data-noi18n><b>${EN ? "View" : "شوف"}</b></i>`);
-  const d1 = $(".fx-cur"), d2 = $(".fx-cur2");
-  let mx = -100, my = -100, rx = -100, ry = -100, raf = 0;
-  const loop = () => { rx += (mx - rx) * .2; ry += (my - ry) * .2; d2.style.transform = `translate(${rx}px,${ry}px)`; raf = Math.abs(mx - rx) + Math.abs(my - ry) > .3 ? requestAnimationFrame(loop) : 0 };
-  addEventListener("pointermove", e => {
-    if (e.pointerType !== "mouse") return;
-    mx = e.clientX; my = e.clientY; d1.style.transform = `translate(${mx}px,${my}px)`; H.classList.add("fx-curon");
-    const t = e.target, field = t.closest && t.closest("input,textarea,select,iframe,[contenteditable]");
-    H.classList.toggle("fx-curon", !field);
-    H.classList.toggle("fx-view", !!(t.closest && t.closest(".card .vis, .proj figure, .hs-chip, .sw-card")));
-    H.classList.toggle("fx-hov", !!(t.closest && t.closest("a,button,label,[role=button],.circle")));
-    if (!raf) raf = requestAnimationFrame(loop);
-  }, {passive: true});
-  document.addEventListener("mouseleave", () => H.classList.remove("fx-curon"));
-  addEventListener("pointerdown", () => H.classList.add("fx-down"), {passive: true});
-  addEventListener("pointerup", () => H.classList.remove("fx-down"), {passive: true});
-}
-
 /* ---------- [11] احتفال بعد الطلب (ألوان جوتن بتنزل) ---------- */
 window.everestConfetti = () => {
   const cv = document.createElement("canvas"); cv.className = "fx-confetti"; document.body.appendChild(cv);
