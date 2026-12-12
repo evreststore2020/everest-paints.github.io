@@ -964,7 +964,7 @@ html.price-lock .paytag{display:none}
   header.main .navrow .wrap{height:58px;gap:0;padding-inline-start:6px}
   header.main .club-ticker,.dealer-badge,header.main .util-links{display:none}
   .brand>span:not(.brand-mark){display:none}
-  .nav-icons a[href="#contact"],#searchLink{display:none}
+  .nav-icons a[href$="#contact"],#searchLink{display:none}
   .brand-mark.logo-new,.brand-mark.logo-new img{height:40px}
   .nav-icons{gap:2px;margin:0}
   .nav-icons a,.nav-icons button{min-width:42px;min-height:42px;justify-content:center}
@@ -1469,15 +1469,15 @@ html[dir=ltr] h2.title::after{clip-path:inset(0 100% 0 0)}
 .in h2.title::after,.fx-in h2.title::after,h2.title.in::after,.efx-t h2.title::after,html:not(.fx) h2.title::after{clip-path:inset(0 0 0 0)!important}
 
 /* ---------- [8] شاشة تحميل بلوجو إفرست (أول مرة في الزيارة – الرئيسية بس) ---------- */
-html.ld::before{content:"";position:fixed;inset:0;z-index:9999;background:url("everest-logo-h.png") center calc(50% - 26px)/min(210px,52vw) auto no-repeat,radial-gradient(circle at 50% 45%,#123a66 0,#0b2a4a 55%,#071a2e 100%);animation:ldLogo .9s cubic-bezier(.2,.7,.2,1) both,ldOut .55s 1.55s cubic-bezier(.7,0,.3,1) forwards}
-html.ld::after{content:"";position:fixed;z-index:10000;left:50%;top:calc(50% + 46px);width:min(180px,46vw);height:4px;margin-left:calc(min(180px,46vw) / -2);border-radius:4px;background:linear-gradient(90deg,#feb206,#ffe08a,#feb206) 0 0/0% 100% no-repeat,rgba(255,255,255,.14);animation:ldBar 1.3s .15s cubic-bezier(.6,0,.3,1) forwards,ldOut2 .3s 1.5s forwards}
+html.ld::before{content:"";position:fixed;inset:0;z-index:9999;background:url("everest-logo-h.png") center calc(50% - 26px)/min(210px,52vw) auto no-repeat,radial-gradient(circle at 50% 45%,#123a66 0,#0b2a4a 55%,#071a2e 100%);animation:ldLogo .4s cubic-bezier(.2,.7,.2,1) both,ldOut .4s .5s cubic-bezier(.7,0,.3,1) forwards}
+html.ld::after{content:"";position:fixed;z-index:10000;left:50%;top:calc(50% + 46px);width:min(180px,46vw);height:4px;margin-left:calc(min(180px,46vw) / -2);border-radius:4px;background:linear-gradient(90deg,#feb206,#ffe08a,#feb206) 0 0/0% 100% no-repeat,rgba(255,255,255,.14);animation:ldBar .45s .05s cubic-bezier(.6,0,.3,1) forwards,ldOut2 .2s .5s forwards}
 @keyframes ldLogo{from{background-size:min(150px,40vw) auto,auto;opacity:.6}to{background-size:min(210px,52vw) auto,auto;opacity:1}}
 @keyframes ldBar{to{background-size:100% 100%,auto}}
 @keyframes ldOut{to{clip-path:inset(0 0 100% 0);visibility:hidden}}
 @keyframes ldOut2{to{opacity:0;visibility:hidden}}
-html.ld.efx .hero h1,html.ld.efx .hero .chip{animation-delay:1.3s}
-html.ld.efx .hero .wrap>p{animation-delay:1.45s}
-html.ld.efx .hero .ctas{animation-delay:1.6s}
+html.ld.efx .hero h1,html.ld.efx .hero .chip{animation-delay:.55s}
+html.ld.efx .hero .wrap>p{animation-delay:.65s}
+html.ld.efx .hero .ctas{animation-delay:.75s}
 
 /* ---------- [11] احتفال بعد الطلب ---------- */
 .fx-confetti{position:fixed;inset:0;z-index:9500;pointer-events:none}
@@ -1581,3 +1581,37 @@ html.dark .aia{background:#1a2e4a;border-color:#2a4468}
 html.dark .fb-chips button{background:#1a2e4a;color:#dbe4f0;border-color:#3a5578}
 html.dark .aip-f{background:#13243c;border-color:#22385a}
 html.dark .fb-calc input,html.dark .fb-calc select{background:#0f1e33;color:#e3e9f2;border-color:#2a4468}
+
+/* ===== الموبايل: تحسينات الشكل ===== */
+/* زرار واحد بيجمع الليلي/الموسيقى/لفوق */
+.fx-dock{display:none}
+@media (max-width:760px){
+  .fx-dock{display:block;position:fixed;left:14px;bottom:86px;z-index:63}
+  html[dir=ltr] .fx-dock{left:auto;right:16px}
+  .fx-dock-t{width:42px;height:42px;border-radius:50%;border:1px solid var(--line,#e5e7eb);background:rgba(255,255,255,.96);box-shadow:0 6px 18px rgba(0,30,80,.18);display:grid;place-content:center;grid-auto-flow:column;gap:3px;cursor:pointer;padding:0;transition:transform .25s}
+  .fx-dock-t i{width:4.5px;height:4.5px;border-radius:50%;background:var(--jotun-blue,#003087);transition:transform .25s,background .25s}
+  .fx-dock.open .fx-dock-t{transform:rotate(90deg);background:var(--jotun-blue,#003087)}
+  .fx-dock.open .fx-dock-t i{background:#feb206}
+  .fx-dock-m{position:absolute;bottom:52px;left:0;display:flex;flex-direction:column;align-items:center;gap:10px;width:42px;pointer-events:none}
+  html[dir=ltr] .fx-dock-m{left:auto;right:0}
+  .fx-dock-m>*{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;margin:0!important;width:42px!important;height:42px!important;opacity:0!important;transform:translateY(14px) scale(.7)!important;transition:opacity .2s,transform .25s cubic-bezier(.2,.8,.3,1.3)!important;pointer-events:none!important;display:grid!important;place-items:center}
+  .fx-dock.open .fx-dock-m{pointer-events:auto}
+  .fx-dock.open .fx-dock-m>*{opacity:1!important;transform:none!important;pointer-events:auto!important}
+  .fx-dock.open .fx-dock-m>:nth-child(2){transition-delay:.04s!important}
+  .fx-dock.open .fx-dock-m>:nth-child(3){transition-delay:.08s!important}
+  .fx-dock-m .fx-ring svg{width:42px;height:42px}
+  .fx-dock-m .fx-ring b{font-size:10px}
+  html.dark .fx-dock-t{background:#13243c;border-color:#2a4468}
+  html.dark .fx-dock-t i{background:#dbe4f0}
+  /* شريحة لون الهيرو بعيد عن زرار المساعد */
+  .hs-chip{left:66px;right:66px;inset-inline-start:66px;inset-inline-end:66px;margin-inline:auto;width:fit-content;max-width:calc(100% - 132px);bottom:78px;padding-inline-end:12px}
+  .hs-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* العنوان: «ألوانك…» سطر و«بلمسة إفرست» سطر */
+  .hero h1 .fx-gold{display:block}
+  /* لمسات أنعم */
+  .btn{min-height:46px}
+  input,select,textarea{font-size:16px}
+  /* أزرار العبوة في كروت المنتجات: واضحة ومريحة للصباع */
+  #grid .card .sizes,.card .sizes{flex-wrap:wrap;overflow:visible;padding:2px 0;gap:6px}
+  #grid .card .sizes button,.card .sizes button{min-height:34px;height:auto;padding:5px 12px;line-height:1.3;border-radius:999px;font-size:12.5px}
+}

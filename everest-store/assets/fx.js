@@ -192,7 +192,7 @@ if ("IntersectionObserver" in window) {
 } else $$("h2.title").forEach(h => h.classList.add("in"));
 
 /* ---------- [8] شاشة التحميل: بنشيل الكلاس بعد ما تخلص ---------- */
-if (H.classList.contains("ld")) setTimeout(() => H.classList.remove("ld"), 2300);
+if (H.classList.contains("ld")) setTimeout(() => H.classList.remove("ld"), 1000);
 
 /* ---------- [1] الثيم الليلي ---------- */
 const TK = "everest-theme";
@@ -235,7 +235,7 @@ if (!document.body.classList.contains("inner")) { waves(); setTimeout(waves, 250
 const hero = $(".hero"), hbg = hero && $("img.bg", hero);
 if (hero && hbg) {
   const px = (id, w) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
-  const W = innerWidth < 700 ? 900 : 1900;
+  const W = innerWidth < 700 ? 760 : 1900;
   const SL = [
     {id: 6538933, c: "1140", h: "#cfc5b4", ar: "ساند", en: "Sand", room: ["الصالة", "Living room"]},
     {id: 7746462, c: "8469", h: "#8a8774", ar: "غرين ليف", en: "Green Leaf", room: ["أوضة النوم", "Bedroom"]},
@@ -247,18 +247,22 @@ if (hero && hbg) {
   hbg.replaceWith(box);
   hero.insertAdjacentHTML("beforeend", `<a class="hs-chip" id="hsChip" data-noi18n href="studio.html?c=1140"></a><div class="hs-dots" data-noi18n>${SL.map((s, i) => `<button type="button" aria-label="${i + 1}"${i ? "" : ' class="on"'}></button>`).join("")}</div>`);
   const S = $$(".hs-s", box), chip = $("#hsChip"), dots = $$(".hs-dots button", hero);
-  let cur = 0, tm = null;
+  let cur = 0, tm = null, started = false;
   const load = i => { const im = S[i] && $("img[data-src]", S[i]); if (im) { im.src = im.dataset.src; im.removeAttribute("data-src") } };
   const show = i => {
     S[cur].classList.remove("on", "paint"); dots[cur].classList.remove("on"); chip.classList.remove("on");
-    cur = (i + S.length) % S.length; const s = SL[cur]; load(cur); load(cur + 1);
+    cur = (i + S.length) % S.length; const s = SL[cur]; load(cur); if (started) load(cur + 1);
     S[cur].classList.add("on"); dots[cur].classList.add("on");
     setTimeout(() => S[cur] && S[cur].classList.add("paint"), 900);
     setTimeout(() => { chip.href = "studio.html?c=" + s.c; chip.innerHTML = `<i style="background:${s.h}"></i><span>${EN ? s.room[1] : s.room[0]} · <b>${EN ? s.en : s.ar}</b> ${s.c} · <u>${EN ? "Try it ←" : "جرّبه ←"}</u></span>`; chip.classList.add("on") }, 2400);
   };
   const auto = () => { clearInterval(tm); tm = setInterval(() => { if (!document.hidden && scrollY < innerHeight) show(cur + 1) }, 7000) };
-  dots.forEach((d, i) => d.onclick = () => { show(i); auto() });
-  load(1); show(0); auto();
+  dots.forEach((d, i) => d.onclick = () => { started = true; show(i); auto() });
+  /* الصور التانية بتتحمّل بس بعد ما الصفحة تخلص، ومش بتتحمّل خالص على نت ضعيف أو «توفير البيانات» */
+  show(0);
+  const NC = navigator.connection, slow = !!(NC && (NC.saveData || /(^|-)2g|3g/.test(NC.effectiveType || "")));
+  const go = () => { if (started) return; started = true; load(1); auto() };
+  if (!slow) { if (document.readyState === "complete") setTimeout(go, 2500); else addEventListener("load", () => setTimeout(go, 2500), {once: true}) }
 }
 
 /* ---------- [11] احتفال بعد الطلب (ألوان جوتن بتنزل) ---------- */
@@ -282,4 +286,24 @@ window.everestConfetti = () => {
   };
   requestAnimationFrame(fr); chime();
 };
+/* ---------- الموبايل: زرار واحد صغير بيجمع الزراير العائمة (الليلي/الموسيقى/لفوق) ---------- */
+{
+  const mq = matchMedia("(max-width:760px)");
+  const dock = document.createElement("div"); dock.className = "fx-dock"; dock.setAttribute("data-noi18n", "");
+  dock.innerHTML = `<div class="fx-dock-m"></div><button type="button" class="fx-dock-t" aria-expanded="false" aria-label="${EN ? "More options" : "اختيارات أكتر"}" title="${EN ? "More" : "المزيد"}"><i></i><i></i><i></i></button>`;
+  const menu = dock.firstElementChild, tg = dock.lastElementChild;
+  const items = () => [".fx-theme-f", "#fxMusic", "#fxRing"].map(s => $(s)).filter(Boolean);
+  const close = () => { dock.classList.remove("open"); tg.setAttribute("aria-expanded", "false") };
+  const place = () => {
+    const L = items(); if (!L.length) { dock.remove(); return }
+    if (mq.matches) { if (!dock.isConnected) document.body.appendChild(dock); L.forEach(el => menu.appendChild(el)) }
+    else { L.forEach(el => document.body.appendChild(el)); close(); dock.remove() }
+  };
+  tg.onclick = e => { e.stopPropagation(); const o = !dock.classList.contains("open"); dock.classList.toggle("open", o); tg.setAttribute("aria-expanded", String(o)) };
+  menu.addEventListener("click", () => setTimeout(close, 350));
+  document.addEventListener("click", e => { if (!dock.contains(e.target)) close() });
+  addEventListener("keydown", e => { if (e.key === "Escape") close() });
+  (mq.addEventListener ? mq.addEventListener("change", place) : mq.addListener(place));
+  place(); setTimeout(place, 1200);
+}
 })();
