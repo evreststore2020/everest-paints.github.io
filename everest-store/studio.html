@@ -83,9 +83,11 @@
         <div class="st-empty" id="stEmpty">
           <div class="st-empty-ic">📷</div>
           <b>صوّر الأوضة أو ارفع صورة ليها</b>
-          <p class="muted">صورتك بتفضل على جهازك – مش بتترفع على أي سيرفر.</p>
+          <p class="muted">صورتك بتفضل على جهازك – مش بتترفع على أي سيرفر. أي نوع صورة شغال، حتى صور الآيفون.</p>
+          <p class="st-tipline">💡 لأحسن نتيجة: صوّر الحيطة في نور النهار، والموبايل مستقيم قدامها.</p>
           <div class="st-empty-btns">
-            <label class="btn btn-primary">ارفع صورة<input type="file" accept="image/*" id="stFile" hidden></label>
+            <label class="btn btn-primary st-cam">📷 صوّر دلوقتي<input type="file" accept="image/*" capture="environment" id="stCam" hidden></label>
+            <label class="btn st-ghost">🖼️ ارفع صورة<input type="file" accept="image/*,.heic,.heif" id="stFile" hidden></label>
             <button class="btn st-ghost" id="stDemo" type="button">جرّب على أوضة نموذجية</button>
           </div>
         </div>
@@ -105,6 +107,7 @@
             <button data-m="erase" title="امسح من اللون">🧽 ممحاة</button>
           </div>
         </div>
+        <div class="st-tool-row"><div class="st-seg st-fin" id="stFin" role="group" aria-label="التشطيب"><button data-f="matt" class="on" title="زي فينوماستيك مطفي">مطفي</button><button data-f="silk" title="لمعة خفيفة">حريري</button><button data-f="gloss" title="لمعة واضحة">لامع</button></div></div>
         <label class="st-range"><span>دقة التحديد</span><input type="range" id="stTol" min="4" max="40" value="14"><small id="stTolV"></small></label>
         <label class="st-range" id="stSizeRow" hidden><span>حجم الفرشاة</span><input type="range" id="stSize" min="4" max="120" value="30"></label>
         <div class="st-layers-h"><b>الحيطان</b><button type="button" id="stAddLayer" class="st-link">+ حيطة تانية</button></div>
@@ -115,7 +118,7 @@
           <button class="btn btn-sm st-ghost" id="stUndo" type="button">↶ تراجع</button>
           <button class="btn btn-sm st-ghost" id="stClear" type="button">🗑️ امسح الحيطة</button>
           <button class="btn btn-sm st-ghost" id="stCompare" type="button">◐ قبل / بعد</button>
-          <label class="btn btn-sm st-ghost">🔄 صورة تانية<input type="file" accept="image/*" id="stFile2" hidden></label>
+          <label class="btn btn-sm st-ghost">🔄 صورة تانية<input type="file" accept="image/*,.heic,.heif" id="stFile2" hidden></label>
         </div>
         <div class="st-actions">
           <button class="btn btn-sm btn-primary" id="stSave" type="button">⬇ احفظ الصورة</button>
