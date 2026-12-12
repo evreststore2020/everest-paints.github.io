@@ -188,3 +188,9 @@
 .pj-delp{color:#9a3b32}
 .pj-pro{font-size:13px;margin:0 0 12px}
 @media (max-width:640px){.pj-pbar select,.pj-pbar input{flex:1 1 100%;max-width:none}.pj-pbar label{display:none}}
+/* صوّر دلوقتي + التشطيب */
+.st-tipline{font-size:13px;color:var(--muted);margin-top:8px}
+.st-empty.busy{opacity:.6;pointer-events:none}
+.st-empty.busy::after{content:";display:block;width:28px;height:28px;margin:14px auto 0;border:3px solid #e8eef8;border-top-color:var(--e-blue,#003087);border-radius:50%;animation:fxSpin .7s linear infinite}
+.st-fin button{font-size:13px}
+@media (min-width:900px) and (hover:hover){.st-empty-btns .st-cam{display:none}}

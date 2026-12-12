@@ -327,14 +327,16 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#stBuy
    ===================================================================== */
 const V = (() => {
   const out = $("#stOut"), before = $("#stBefore"), box = $("#stCanvasBox"), octx = out.getContext("2d", {willReadFrequently: true}), bctx = before.getContext("2d");
-  let W = 0, H = 0, N = 0, src = null, Lb = null, Ab = null, Bb = null, edge = null, own = null, img = null;
+  let W = 0, H = 0, N = 0, src = null, Lb = null, Ab = null, Bb = null, edge = null, own = null, img = null, Yl = null, CR = null, CG = null, CB = null, fin = "matt";
+  /* جدول تحويل من الخطي لـ sRGB (أسرع من الحساب لكل بكسل) */
+  const S2 = new Uint8ClampedArray(4097); for (let i = 0; i <= 4096; i++) S2[i] = toSrgb(i / 4096);
   let layers = [], act = 0, mode = "wand", tol = 14, size = 30, hist = [], painting = false, last = null, dirty = false, hintT;
   const MAXL = 5;
   const newLayer = c => ({c: c || cur, mean: 50});
   layers = [newLayer(cur)];
 
   function load(source) {
-    const MAX = 1400; let w = source.naturalWidth || source.width, h = source.naturalHeight || source.height;
+    const MAX = 1700; let w = source.naturalWidth || source.width, h = source.naturalHeight || source.height;
     if (!w || !h) return toast("الصورة دي مش مفهومة – جرّب صورة تانية");
     const k = Math.min(1, MAX / Math.max(w, h)); W = Math.round(w * k); H = Math.round(h * k); N = W * H;
     out.width = before.width = W; out.height = before.height = H;
@@ -343,12 +345,14 @@ const V = (() => {
     /* Lab لكل بكسل (بعد تنعيم خفيف عشان الحبيبات) + خريطة الحواف */
     const d = src.data, bl = new Float32Array(N * 3);
     const lut = new Float32Array(256); for (let i = 0; i < 256; i++) lut[i] = toLin(i);
-    Lb = new Float32Array(N); Ab = new Float32Array(N); Bb = new Float32Array(N);
+    Lb = new Float32Array(N); Ab = new Float32Array(N); Bb = new Float32Array(N); Yl = new Float32Array(N); CR = new Float32Array(N); CG = new Float32Array(N); CB = new Float32Array(N);
     const f = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
     for (let i = 0; i < N; i++) {
       const r = lut[d[i * 4]], g = lut[d[i * 4 + 1]], b = lut[d[i * 4 + 2]];
       const x = f((r * .4124 + g * .3576 + b * .1805) / .95047), y = f(r * .2126 + g * .7152 + b * .0722), z = f((r * .0193 + g * .1192 + b * .9505) / 1.08883);
       Lb[i] = 116 * y - 16; Ab[i] = 500 * (x - y); Bb[i] = 200 * (y - z);
+      /* إضاءة البكسل الحقيقية (خطية) + «لون النور» اللي واقع عليه (دافي/بارد) */
+      const Y = r * .2126 + g * .7152 + b * .0722 + 1e-4; Yl[i] = Y; CR[i] = r / Y; CG[i] = g / Y; CB[i] = b / Y;
     }
     for (const A of [Lb, Ab, Bb]) blur(A, bl);
     edge = new Float32Array(N);
@@ -365,7 +369,48 @@ const V = (() => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; tmp[i] = (A[x > 0 ? i - 1 : i] + A[i] + A[x < W - 1 ? i + 1 : i]) / 3 }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; A[i] = (tmp[y > 0 ? i - W : i] + tmp[i] + tmp[y < H - 1 ? i + W : i]) / 3 }
   }
+  /* =================================================================
+     التلوين الواقعي:
+     - النور والضل بيتنقلوا من الصورة الأصلية بالضرب في الإضاءة الخطية (زي ما الدهان الحقيقي بيتصرف):
+       الركن الضلمة بيفضل ضلمة، والجزء اللي عليه شمس بينوّر – واللون في المتوسط = لون جوتن بالظبط
+     - ملمس الحيطة (حبيبات المحارة وتعرّجها) بيفضل باين لأننا بنستخدم الإضاءة الخام من غير تنعيم
+     - لون الإضاءة (لمبة صفرا / نور نهار) بيأثر على الدهان بنسبة صغيرة زي الحقيقة
+     - التشطيب: مطفي / حريري / لامع – الحريري واللامع بيزوّدوا لمعة على أماكن النور
+     - حافة ناعمة (feather) بدل الحافة المسنّنة
+     ================================================================= */
   function draw() {
+    if (!src) return;
+    const s = src.data, o = img.data; o.set(s);
+    const sumY = new Float64Array(MAXL + 1), cnt = new Uint32Array(MAXL + 1);
+    for (let i = 0; i < N; i++) { const k = own[i]; if (k) { sumY[k] += Yl[i]; cnt[k]++ } }
+    /* متوسط «مقصوص»: بنستبعد أغمق وأفتح بكسلات (مفاتيح، ضل كنبة) عشان اللون يطلع مظبوط */
+    const meanY = [0]; for (let k = 1; k <= MAXL; k++) meanY[k] = cnt[k] ? sumY[k] / cnt[k] : .3;
+    const tg = layers.map(ly => hex2rgb(ly.c.h).map(toLin));
+    /* قناع ناعم: لكل بكسل نسبة التغطية (0..1) بعد تنعيم 3×3 مرتين */
+    const A = new Float32Array(N), T = new Float32Array(N);
+    for (let i = 0; i < N; i++) A[i] = own[i] ? 1 : 0;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; T[i] = (A[x > 0 ? i - 1 : i] + A[i] + A[x < W - 1 ? i + 1 : i]) / 3 }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; A[i] = (T[y > 0 ? i - W : i] + T[i] + T[y < H - 1 ? i + W : i]) / 3 }
+    }
+    /* أقرب حيطة للبكسل اللي على الحافة (عشان التنعيم يعرف ياخد لون مين) */
+    const near = own.slice();
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (!near[i] && A[i] > 0) near[i] = own[i - 1] || own[i + 1] || own[i - W] || own[i + W] || own[i - W - 1] || own[i + W + 1] || 0 }
+    const spec = fin === "gloss" ? .55 : fin === "silk" ? .28 : 0, con = fin === "gloss" ? 1.08 : fin === "silk" ? 1.04 : 1, CAST = .14;
+    const soft = v => v <= .82 ? v : .82 + (v - .82) / (1 + (v - .82) * 5.5);
+    for (let i = 0; i < N; i++) {
+      const a = A[i]; if (a <= 0) continue; const k = near[i]; if (!k) continue; const t = tg[k - 1]; if (!t) continue;
+      let sh = Yl[i] / meanY[k];
+      if (con !== 1) sh = Math.pow(sh, con);
+      const hl = sh > 1 ? (sh - 1) * (sh - 1) * spec : 0, p = i * 4;
+      const r = soft(t[0] * sh * (1 + CAST * (CR[i] - 1)) + hl), g = soft(t[1] * sh * (1 + CAST * (CG[i] - 1)) + hl), b = soft(t[2] * sh * (1 + CAST * (CB[i] - 1)) + hl);
+      const R = S2[Math.min(4096, Math.max(0, Math.round(r * 4096)))], G = S2[Math.min(4096, Math.max(0, Math.round(g * 4096)))], B = S2[Math.min(4096, Math.max(0, Math.round(b * 4096)))];
+      if (a >= 1) { o[p] = R; o[p + 1] = G; o[p + 2] = B }
+      else { o[p] = s[p] + (R - s[p]) * a; o[p + 1] = s[p + 1] + (G - s[p + 1]) * a; o[p + 2] = s[p + 2] + (B - s[p + 2]) * a }
+    }
+    octx.putImageData(img, 0, 0); dirty = true; updWa();
+  }
+  function drawOld() {
     if (!src) return;
     const s = src.data, o = img.data; o.set(s);
     /* لكل حيطة: متوسط إضاءتها، وجدول ألوان حسب إضاءة البكسل (أسرع بكتير من التحويل لكل بكسل) */
@@ -396,7 +441,7 @@ const V = (() => {
   }
   const snap = () => { hist.push(own.slice()); if (hist.length > 12) hist.shift() };
   function fill(x0, y0) {
-    const s0 = y0 * W + x0, L0 = Lb[s0], A0 = Ab[s0], B0 = Bb[s0], T = tol, ET = 6 + tol * .9;
+    const s0 = y0 * W + x0, L0 = Lb[s0], A0 = Ab[s0], B0 = Bb[s0], T = tol, ET = 4 + tol * .6, STEP = .9 + tol * .09;
     const seen = new Uint8Array(N), st = [s0], hit = []; seen[s0] = 1;
     while (st.length) {
       const i = st.pop(); hit.push(i);
@@ -405,7 +450,9 @@ const V = (() => {
         if (j < 0 || j >= N || seen[j]) continue; seen[j] = 1;
         /* الإضاءة بتتسامح أكتر (ضل ونور على نفس الحيطة)، والصبغة أقل */
         const dl = (Lb[j] - L0) * .45, da = Ab[j] - A0, db = Bb[j] - B0;
-        if (dl * dl + da * da + db * db <= T * T && edge[j] < ET) st.push(j);
+        /* خطوة محلية: الحيطة بتتغيّر بالراحة (ضل)، لكن حافة السرير أو البرواز بتقفز فجأة – هنا بنقف */
+        const sl = Math.abs(Lb[j] - Lb[i]), sc = Math.abs(Ab[j] - Ab[i]) + Math.abs(Bb[j] - Bb[i]);
+        if (dl * dl + da * da + db * db <= T * T && edge[j] < ET && sl < STEP && sc < STEP * 1.2) st.push(j);
       }
     }
     if (hit.length < 30) return 0;
@@ -506,14 +553,32 @@ const V = (() => {
   $("#stVizOrder").onclick = () => openBuy(layers.map(l => l.c.c));
   if (!TP.length) $("#stVizOrder").hidden = true;
 
-  const fromFile = file => {
-    if (!file || !/^image\//.test(file.type)) return toast("اختار صورة");
-    const u = URL.createObjectURL(file), im = new Image();
-    im.onload = () => { load(im); URL.revokeObjectURL(u); track("studio_photo", {}) };
-    im.onerror = () => { URL.revokeObjectURL(u); toast("الصورة دي مش مدعومة – جرّب صورة JPG") };
-    im.src = u;
+  /* أي صورة: JPG / PNG / WebP / AVIF / HEIC (آيفون) – والكاميرا مباشرة. الاتجاه بيتظبط من بيانات الكاميرا */
+  const isHeic = f => /\.(heic|heif)$/i.test(f.name || "") || /hei[cf]/i.test(f.type || "");
+  const decode = blob => new Promise((ok, no) => {
+    if (window.createImageBitmap) createImageBitmap(blob, {imageOrientation: "from-image"}).then(ok).catch(() => viaImg());
+    else viaImg();
+    function viaImg() { const u = URL.createObjectURL(blob), im = new Image(); im.onload = () => { ok(im); setTimeout(() => URL.revokeObjectURL(u), 1000) }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error("x")) }; im.src = u }
+  });
+  let heicLib = null;
+  const heicToJpg = file => (heicLib || (heicLib = new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"; s.onload = () => ok(window.heic2any); s.onerror = no; document.head.appendChild(s) })))
+    .then(h => h({blob: file, toType: "image/jpeg", quality: .92})).then(b => Array.isArray(b) ? b[0] : b);
+  const fromFile = async file => {
+    if (!file) return;
+    if (file.type && !/^image\//.test(file.type) && !isHeic(file)) return toast("اختار صورة");
+    $("#stEmpty").classList.add("busy");
+    try {
+      let bmp;
+      try { bmp = await decode(file) }
+      catch (e) { if (!isHeic(file)) throw e; toast("بنجهّز صورة الآيفون…"); bmp = await decode(await heicToJpg(file)) }
+      load(bmp); if (bmp.close) setTimeout(() => bmp.close(), 0); track("studio_photo", {});
+    } catch (e) { toast("الصورة دي ما فتحتش – جرّب تصوّر من زرار «صوّر دلوقتي»") }
+    $("#stEmpty").classList.remove("busy");
   };
   $("#stFile").onchange = e => { fromFile(e.target.files[0]); e.target.value = "" };
+  const cam = $("#stCam"); if (cam) cam.onchange = e => { fromFile(e.target.files[0]); e.target.value = "" };
+  /* التشطيب: مطفي / حريري / لامع */
+  const fs = $("#stFin"); if (fs) fs.onclick = e => { const b = e.target.closest("[data-f]"); if (!b) return; fin = b.dataset.f; $$("[data-f]", fs).forEach(x => x.classList.toggle("on", x === b)); draw() };
   $("#stFile2").onchange = e => { fromFile(e.target.files[0]); e.target.value = "" };
   $("#stDemo").onclick = () => { load(demoRoom()); const k = fill(Math.round(W * .52), Math.round(H * .1)); if (k) draw(); track("studio_demo", {}) };
   $("#stTools").classList.add("off");
