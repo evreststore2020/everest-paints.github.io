@@ -499,7 +499,7 @@ function renderCart() {
     }
     const sl = $("#slotL"); if (sl && sl.firstChild) sl.firstChild.nodeValue = ZONE === "__p" ? "ميعاد الاستلام المفضّل " : "ميعاد التوصيل المفضّل ";
     const sf = $("#slotF"); if (sf) sf.hidden = !T.L.length; }
-  $("#total").textContent = fmt(T.tot + FEE); $("#cartCount").textContent = num(T.cnt); { const fc = $("#fcart"); if (fc) { fc.hidden = !T.cnt; fc.querySelector("b").textContent = num(T.cnt) } } $("#totNote").style.display = T.unknown ? "block" : "none";
+  $("#total").textContent = fmt(T.tot + FEE); $("#cartCount").textContent = num(T.cnt); $("#cartCount").hidden = !T.cnt; { const fc = $("#fcart"); if (fc) { fc.hidden = !T.cnt; fc.querySelector("b").textContent = num(T.cnt) } } $("#totNote").style.display = T.unknown ? "block" : "none";
   const pb = $("#payBox"); if (pb) pb.innerHTML = payBoxHTML(T);
   const due = dueNow(T), btn = $("#checkout");
   if (btn) btn.textContent = MT ? "📲 ابعت طلبك على واتساب" : !T.L.length ? "إرسال الطلب" : due > 0 ? `تأكيد الطلب والدفع (${fmt(due)})` : "تأكيد الطلب";
@@ -557,7 +557,7 @@ if ($("#items")) {
     if (e.target.name === "pbSplit") PAYSTATE.split = e.target.value;
     store.set("everest-pay", {method: PAYSTATE.method, split: PAYSTATE.split}); renderCart();
   });
-  const openC = () => { if (PLOCK()) { toast("سجّل الأول علشان تشوف الأسعار وتطلب 🙂"); return window.everestLogin && window.everestLogin() } $("#drawer").classList.add("on"); $("#overlay").classList.add("on") };
+  const openC = () => { if (PLOCK()) { toast("سجّل الأول علشان تشوف الأسعار وتطلب 🙂"); return window.everestLogin && window.everestLogin() } $("#drawer").classList.add("on"); $("#overlay").classList.add("on"); { const t = $("#toast"); if (t) t.classList.remove("on") } };
   const closeC = () => { $("#drawer").classList.remove("on"); $("#overlay").classList.remove("on"); const s = $("#oSuccess"); if (s) s.remove() };
   window.everestOpenCart = openC;
   /* سلة عايمة على الموبايل: بتظهر أول ما يبقى فيه منتجات */
@@ -1168,7 +1168,7 @@ if ($("#videos")) {
 
 /* ---------- آراء العملاء + تقييم جوجل ---------- */
 const stars = r => "★★★★★".slice(0, Math.round(r)) + "☆☆☆☆☆".slice(0, 5 - Math.round(r));
-const reviewLink = S.googleReviewUrl || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("إفرست للدهانات المرج");
+const reviewLink = (String(S.googleReviewUrl || "").match(/https:\/\/[^\s"<>]+/) || [])[0] || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("إفرست للدهانات المرج");
 if (S.googleRating && $("#heroRating")) { $("#heroRating").hidden = false; $("#heroRating").innerHTML = `<span class="stars">${stars(S.googleRating)}</span> <b>${num(S.googleRating)}</b> على جوجل${S.googleReviewCount ? ` من ${num(S.googleReviewCount)} تقييم` : ""}` }
 if ($("#revList")) {
   $("#revBtn").href = reviewLink;
