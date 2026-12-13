@@ -113,8 +113,9 @@ if (cc) {
 
 /* ---------- 6) الموسيقى ---------- */
 const MK = "everest-music";
-let AC = null, master = null, on = LS.get(MK, "on") !== "off", timer = null, step = 0;
-document.body.insertAdjacentHTML("beforeend", `<button type="button" class="fx-music ${on ? "on" : ""}" id="fxMusic" data-noi18n aria-pressed="${on}" aria-label="${EN ? "Music" : "الموسيقى"}" title="${on ? (EN ? "Turn music off" : "اقفل الموسيقى") : (EN ? "Turn music on" : "شغّل الموسيقى")}"><span aria-hidden="true">♪</span><em aria-hidden="true"></em></button>`);
+/* الموسيقى اتشالت من الموقع (المتاجر الكبيرة مش بتشغّل صوت) – الكود فاضل بس مقفول */
+let AC = null, master = null, on = false, timer = null, step = 0;
+if (false) document.body.insertAdjacentHTML("beforeend", `<button type="button" class="fx-music ${on ? "on" : ""}" id="fxMusic" data-noi18n aria-pressed="${on}" aria-label="${EN ? "Music" : "الموسيقى"}" title="${on ? (EN ? "Turn music off" : "اقفل الموسيقى") : (EN ? "Turn music on" : "شغّل الموسيقى")}"><span aria-hidden="true">♪</span><em aria-hidden="true"></em></button>`);
 const mb = $("#fxMusic");
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 /* كوردات هادية (Cmaj9 – Am9 – Fmaj7 – G6) + نغمات «بيانو» خفيفة فوقها */
@@ -171,7 +172,7 @@ function chime() {
 }
 const paintM = () => { if (!mb) return; mb.classList.toggle("on", on); mb.classList.toggle("play", playing); mb.setAttribute("aria-pressed", on); mb.title = on ? (EN ? "Turn music off" : "اقفل الموسيقى") : (EN ? "Turn music on" : "شغّل الموسيقى") };
 /* الزرار: لو شغالة بيقفلها (ومش هتشتغل تاني في الزيارات الجاية) – لو مقفولة بيشغّل الـ ٥ ثواني */
-mb.onclick = e => { e.stopPropagation(); if (playing) { on = false; LS.set(MK, "off"); stop() } else { on = true; LS.set(MK, "on"); start() } paintM() };
+if (mb) mb.onclick = e => { e.stopPropagation(); if (playing) { on = false; LS.set(MK, "off"); stop() } else { on = true; LS.set(MK, "on"); start() } paintM() };
 /* المتصفحات بتمنع الصوت قبل أول لمسة – فبنبدأ مع أول ضغطة/لمسة/زرار في الموقع */
 /* مرة واحدة في كل زيارة – مش مع كل صفحة يفتحها */
 const SS = {get: () => { try { return sessionStorage.getItem("everest-intro") } catch (e) { return null } }, set: () => { try { sessionStorage.setItem("everest-intro", "1") } catch (e) {} }};
@@ -305,5 +306,36 @@ window.everestConfetti = () => {
   addEventListener("keydown", e => { if (e.key === "Escape") close() });
   (mq.addEventListener ? mq.addEventListener("change", place) : mq.addListener(place));
   place(); setTimeout(place, 1200);
+}
+/* ---------- الموبايل: زرار واحد للمساعدة (واتساب + المساعد) بدل زرارين ---------- */
+{
+  const mq = matchMedia("(max-width:760px)");
+  const box = document.createElement("div"); box.className = "fx-help"; box.setAttribute("data-noi18n", ""); box.hidden = true;
+  const close = () => { box.hidden = true; const f = $("#fab"); if (f) f.classList.remove("fx-open") };
+  const setup = () => {
+    const fab = $("#fab"), ai = $("#aiBtn");
+    const on = mq.matches && fab && ai;
+    document.body.classList.toggle("fx-merged", !!on);
+    if (!on) { close(); return }
+    if (!box.isConnected) document.body.appendChild(box);
+    box.innerHTML = `<a class="fx-h-wa" href="${fab.getAttribute("href")}" target="_blank" rel="noopener"><span>💬</span>${EN ? "WhatsApp us" : "كلّمنا واتساب"}</a><button type="button" class="fx-h-ai"><span>🤖</span>${EN ? "Ask the assistant" : "اسأل المساعد"}</button>`;
+    box.querySelector(".fx-h-ai").onclick = () => { close(); const b = $("#aiBtn"); if (b) b.click() };
+    box.querySelector(".fx-h-wa").onclick = () => setTimeout(close, 200);
+    if (!fab.dataset.fxh) { fab.dataset.fxh = "1";
+      fab.addEventListener("click", e => {
+        if (!document.body.classList.contains("fx-merged")) return;
+        e.preventDefault(); e.stopPropagation();
+        if (!box.hidden) return close();
+        const r = fab.getBoundingClientRect();
+        box.style.bottom = (innerHeight - r.top + 10) + "px";
+        if (r.left < innerWidth / 2) { box.style.left = r.left + "px"; box.style.right = "auto" } else { box.style.right = (innerWidth - r.right) + "px"; box.style.left = "auto" }
+        box.hidden = false; fab.classList.add("fx-open");
+      }, true);
+    }
+  };
+  document.addEventListener("click", e => { if (!box.hidden && !box.contains(e.target) && !e.target.closest("#fab")) close() });
+  addEventListener("keydown", e => { if (e.key === "Escape") close() });
+  (mq.addEventListener ? mq.addEventListener("change", setup) : mq.addListener(setup));
+  setup(); setTimeout(setup, 1200); setTimeout(setup, 3500);
 }
 })();
