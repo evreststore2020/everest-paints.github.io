@@ -1646,3 +1646,12 @@ html.dark .fb-calc input,html.dark .fb-calc select{background:#0f1e33;color:#e3e
   html.dark .fx-help button{background:#13243c;color:#e6eef8}
 }
 @keyframes fxHelp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ===== أوضة «جرّب الألوان» 3D ===== */
+.room{position:relative;border-radius:18px}
+.room3d{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;cursor:grab;touch-action:pan-y;transition:opacity .7s;outline-offset:-3px}
+.room3d:active{cursor:grabbing}
+.room.is3d .room3d{opacity:1}
+.room3d-tip{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:rgba(11,42,74,.78);color:#fff;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+.room3d-tip.off,.room:not(.is3d) .room3d-tip{opacity:0}
+@media (max-width:700px){.room.is3d svg{aspect-ratio:1/.92;height:auto}.room3d-tip{font-size:12px;padding:5px 12px;bottom:8px}}

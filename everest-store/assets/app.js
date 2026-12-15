@@ -896,6 +896,8 @@ if ($("#palette")) {
   $("#target").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; target = b.dataset.v; $$("#target button").forEach(x => x.classList.toggle("on", x === b)); renderViz() });
   $("#vizWa").addEventListener("click", () => { track("generate_lead", {lead_type: "colour_combo"}); logEvent("colour_combo", {details: `الجدران: ${picks.wall.n} ${picks.wall.c}\nالحائط المميز: ${picks.accentWall.n} ${picks.accentWall.c}`}) });
   renderViz();
+  /* الأوضة 3D: بتتحمّل لما العميل يقرّب منها بس – ولو الجهاز مايدعمش، الرسمة العادية بتفضل زي ما هي */
+  { const room = $("#viz .room"), nc = navigator.connection; if (room && window.WebGL2RenderingContext && "IntersectionObserver" in window && !(nc && (nc.saveData || /2g/.test(nc.effectiveType || "")))) { const io = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; io.disconnect(); import(new URL(BASE + "assets/room3d.js?v=1", location.href).href).then(m => m.start(room, BASE + "assets/room3d.bin?v=1")).catch(e => console.warn("room3d", e)) }, {rootMargin: "500px"}); io.observe(room) } }
 }
 
 /* ---------- استوديو الألوان (studio.html + assets/studio.js) ----------
