@@ -307,35 +307,9 @@ window.everestConfetti = () => {
   (mq.addEventListener ? mq.addEventListener("change", place) : mq.addListener(place));
   place(); setTimeout(place, 1200);
 }
-/* ---------- الموبايل: زرار واحد للمساعدة (واتساب + المساعد) بدل زرارين ---------- */
+/* ---------- زرار المساعد على الموبايل: مكتوب عليه اسمه، وبيصغر لأيقونة بعد النزول ---------- */
 {
-  const mq = matchMedia("(max-width:760px)");
-  const box = document.createElement("div"); box.className = "fx-help"; box.setAttribute("data-noi18n", ""); box.hidden = true;
-  const close = () => { box.hidden = true; const f = $("#fab"); if (f) f.classList.remove("fx-open") };
-  const setup = () => {
-    const fab = $("#fab"), ai = $("#aiBtn");
-    const on = mq.matches && fab && ai;
-    document.body.classList.toggle("fx-merged", !!on);
-    if (!on) { close(); return }
-    if (!box.isConnected) document.body.appendChild(box);
-    box.innerHTML = `<a class="fx-h-wa" href="${fab.getAttribute("href")}" target="_blank" rel="noopener"><span>💬</span>${EN ? "WhatsApp us" : "كلّمنا واتساب"}</a><button type="button" class="fx-h-ai"><span>🤖</span>${EN ? "Ask the assistant" : "اسأل المساعد"}</button>`;
-    box.querySelector(".fx-h-ai").onclick = () => { close(); const b = $("#aiBtn"); if (b) b.click() };
-    box.querySelector(".fx-h-wa").onclick = () => setTimeout(close, 200);
-    if (!fab.dataset.fxh) { fab.dataset.fxh = "1";
-      fab.addEventListener("click", e => {
-        if (!document.body.classList.contains("fx-merged")) return;
-        e.preventDefault(); e.stopPropagation();
-        if (!box.hidden) return close();
-        const r = fab.getBoundingClientRect();
-        box.style.bottom = (innerHeight - r.top + 10) + "px";
-        if (r.left < innerWidth / 2) { box.style.left = r.left + "px"; box.style.right = "auto" } else { box.style.right = (innerWidth - r.right) + "px"; box.style.left = "auto" }
-        box.hidden = false; fab.classList.add("fx-open");
-      }, true);
-    }
-  };
-  document.addEventListener("click", e => { if (!box.hidden && !box.contains(e.target) && !e.target.closest("#fab")) close() });
-  addEventListener("keydown", e => { if (e.key === "Escape") close() });
-  (mq.addEventListener ? mq.addEventListener("change", setup) : mq.addListener(setup));
-  setup(); setTimeout(setup, 1200); setTimeout(setup, 3500);
+  const on = () => document.body.classList.toggle("aib-mini", scrollY > 500);
+  addEventListener("scroll", on, {passive: true}); on();
 }
 })();

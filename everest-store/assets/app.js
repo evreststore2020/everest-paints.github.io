@@ -270,6 +270,40 @@ if ($("#menuBtn")) {
   nav.addEventListener("click", e => { if (e.target.closest("a")) set(false) });
   document.addEventListener("click", e => { if (nav.classList.contains("open") && !e.target.closest("#nav,#menuBtn")) set(false) });
 }
+/* لينك لقسم مش موجود في الصفحة دي (زي #shop في product.html) → يروح للقسم في الصفحة الرئيسية */
+if (!document.querySelector("section.hero")) for (const x of $$('a[href^="#"]')) {
+  const h = x.getAttribute("href"); if (/^#(colours|shop|packages|calc|viz|services|projects|videos|reviews|pro|contact|faq)$/.test(h) && !$(h)) x.href = BASE + h;
+}
+/* القايمة في كل الصفحات: «الرئيسية» أول لينك + «المزيد» (من نحن، مقالات، اتعلم النقاشة…) – في الموبايل اللينكات بتبان كلها تحت بعض */
+if ($("#nav") && $("#nav a")) {
+  const nav = $("#nav"), home = !!document.querySelector("section.hero"), here = location.pathname.split("/").pop();
+  const L = (h, ar, en) => `<a href="${h}" data-noi18n${h === BASE + here && here ? ' aria-current="page"' : ""}>${EN ? en : ar}</a>`;
+  nav.querySelector("a").insertAdjacentHTML("beforebegin", L(home ? "#top" : BASE, "الرئيسية", "Home"));
+  nav.insertAdjacentHTML("beforeend", `<div class="nav-more"><button type="button" class="nm-btn" aria-expanded="false" aria-haspopup="true" data-noi18n>${EN ? "More" : "المزيد"} <i aria-hidden="true">▾</i></button><div class="nm-box">${L(BASE + "about.html", "من نحن", "About us")}${L(BASE + "tips.html", "مقالات ونصايح", "Articles & tips")}${L(BASE + "learn.html", "اتعلم النقاشة", "Learn painting")}${L(BASE + "ideas.html", "أفكار وإلهام", "Ideas")}${L((home ? "" : BASE) + "#faq", "الأسئلة الشائعة", "FAQ")}</div></div>`);
+  const more = nav.querySelector(".nav-more"), bt = more.querySelector(".nm-btn"), box = more.querySelector(".nm-box");
+  /* الفيديوهات وآراء العملاء جوه «المزيد» علشان الشريط يفضل سطر واحد */
+  for (const h of ["#videos", "#reviews"]) { const x = nav.querySelector(`a[href$="${h}"]`); if (x) box.insertBefore(x, box.lastElementChild) }
+  const set = o => { more.classList.toggle("open", o); bt.setAttribute("aria-expanded", String(o)) };
+  bt.onclick = e => { e.stopPropagation(); set(!more.classList.contains("open")) };
+  box.addEventListener("click", () => set(false));
+  document.addEventListener("click", e => { if (!more.contains(e.target)) set(false) });
+  addEventListener("keydown", e => { if (e.key === "Escape" && more.classList.contains("open")) { set(false); bt.focus() } });
+}
+/* الأسئلة الشائعة: أقسام + بحث */
+if ($("#faqTabs")) {
+  const tabs = $("#faqTabs"), q = $("#faqQ"), D = $$("#faq details"), none = $("#faqNone");
+  const nz = s => String(s).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[\u064b-\u0652]/g, "");
+  if (EN) q.placeholder = "Search the questions…";
+  let cur = "top";
+  const show = () => {
+    const W = nz(q.value).split(/\s+/).filter(Boolean); let n = 0;
+    for (const d of D) { const on = W.length ? W.every(w => nz(d.textContent).includes(w)) : d.dataset.c.split(" ").includes(cur); d.hidden = !on; if (!on) d.open = false; n += on }
+    tabs.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(!W.length && b.dataset.c === cur)));
+    none.hidden = !!n;
+  };
+  tabs.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; cur = b.dataset.c; q.value = ""; show() });
+  q.addEventListener("input", show); show();
+}
 if ($("#yr")) {
   $("#yr").textContent = new Date().getFullYear();
 }
@@ -643,7 +677,7 @@ if (Array.isArray(S.cats) && S.cats.length) {
 const catLabel = id => (CATS.find(c => c.id === id) || {}).name || id;
 /* لينكات الأقسام في القايمة الزرقا */
 {
-  const nav = document.querySelector('header nav a[href$="#reviews"]'), L = (Array.isArray(S.cats) ? S.cats : []).filter(c => c && c.nav && !c.hide);
+  const nav = document.querySelector("header nav .nav-more"), L = (Array.isArray(S.cats) ? S.cats : []).filter(c => c && c.nav && !c.hide);
   if (nav && L.length) nav.insertAdjacentHTML("beforebegin", L.map(c => `<a href="${document.querySelector("#shop") ? "" : BASE}?cat=${encodeURIComponent(c.id)}#shop" data-goto-cat="${esc(c.id)}">${esc(c.name || c.id)}</a>`).join(""));
 }
 const colorOn = {};
@@ -1109,7 +1143,7 @@ if ($("#proj")) {
     });
   }
   /* لينك «الكتالوجات» في القايمة الزرقا */
-  const nav = document.querySelector('header nav a[href$="#reviews"]');
+  const nav = document.querySelector("header nav .nav-more");
   if (CL.length && nav && S.catalogsNav !== false) nav.insertAdjacentHTML("beforebegin", `<a href="${$("#catalogs") ? "" : BASE}#catalogs">الكتالوجات</a>`);
 }
 
@@ -1231,7 +1265,7 @@ if ($("#projects") && SB && !preview) PUBP.then(P => {
     <div class="pro-join">👷 إنت فني أو نقاش أو مقاول؟ <button type="button" data-projoin>سجّل في نادي إفرست واعرض شغلك هنا</button></div>
   </div></section>`);
   { const qb = document.querySelector(".qb-row"); if (qb && !qb.querySelector('a[href="#pros"]')) qb.insertAdjacentHTML("beforeend", '<a href="#pros"><span>👷</span>فنيين ونقاشين</a>');
-    const nav = document.querySelector('header nav a[href$="#reviews"]'); if (nav && !document.querySelector('header nav a[href="#pros"]')) nav.insertAdjacentHTML("beforebegin", '<a href="#pros">فنيين ونقاشين</a>') }
+    const nav = document.querySelector("header nav .nav-more"); if (nav && !document.querySelector('header nav a[href="#pros"]')) nav.insertAdjacentHTML("beforebegin", '<a href="#pros">فنيين ونقاشين</a>') }
   document.querySelector("[data-projoin]").onclick = () => { const me = window.everestMe && everestMe(); if (me && ["فني", "مهندس", "مقاول", "تاجر", "شركة"].includes(me.type)) { toast("افتح «حسابي» واضغط «📸 ارفع صور من شغلك»"); window.everestLogin && everestLogin() } else { toast("اختار «فني» أو «مقاول» وكمّل بياناتك"); window.everestLogin && everestLogin() } };
   const open = async id => {
     const p = L.find(x => x.id === id); if (!p) return;
@@ -1367,6 +1401,7 @@ if (location.hash === "#track") setTimeout(openTrack, 300);
   addEventListener("hashchange", () => { if (location.hash === "#myorders") { openMy(); try { history.replaceState(null, "", location.pathname + location.search) } catch (e) {} } });
   const fa = document.querySelector('footer a[href="studio.html"], footer a[href$="#calc"]'), ul = fa && fa.closest("ul");
   if (ul && !ul.querySelector('a[href$="#myorders"]')) ul.insertAdjacentHTML("beforeend", '<li><a href="#myorders">📒 طلباتي وألواني</a></li>');
+  if (ul) ul.insertAdjacentHTML("beforeend", [["about.html", "من نحن", "About us"], ["learn.html", "اتعلم النقاشة", "Learn painting"], [(document.querySelector("#faq") ? "#faq" : "./#faq"), "الأسئلة الشائعة", "FAQ"]].map(([h, ar, en]) => `<li><a href="${h[0] === "#" ? h : BASE + h}" data-noi18n>${EN ? en : ar}</a></li>`).join(""));
 }
 { /* لينك في الفوتر */ const ul = [...document.querySelectorAll("footer h4")].find(h => h.textContent.trim() === "روابط"); if (ul && ul.nextElementSibling) ul.nextElementSibling.insertAdjacentHTML("afterbegin", '<li><a href="#track">📦 تتبع طلبك</a></li>') }
 
@@ -1523,7 +1558,7 @@ if ("IntersectionObserver" in window) {
   const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target) } }), {rootMargin: "0px 0px -8% 0px"});
   $$(".reveal").forEach((el, i) => { el.style.transitionDelay = (el.matches(".pkg,.svc .s,.proj figure,.rv") ? (i % 4) * 90 : 0) + "ms"; io.observe(el) });
 } else $$(".reveal").forEach(el => el.classList.add("in"));
-{ const s = document.createElement("script"); s.src = BASE + "assets/fx.js?v=6"; s.defer = true; document.body.appendChild(s) }
+{ const s = document.createElement("script"); s.src = BASE + "assets/fx.js?v=7"; s.defer = true; document.body.appendChild(s) }
 
 /* ---------- صفحة المنتج (p/*.html) ---------- */
 const pid = document.body.dataset.product || (document.body.dataset.dynamic && new URLSearchParams(location.search).get("id"));

@@ -1633,19 +1633,17 @@ html.dark .fb-calc input,html.dark .fb-calc select{background:#0f1e33;color:#e3e
   #grid .card .feats,#grid .card .links,#grid .card .en{display:none}
   #grid .card .paytag.fixed{display:none}
   #grid .card .line{background:none!important;padding:0!important;font-size:11.5px;opacity:.85}
-  /* زرار المساعدة الواحد (واتساب + المساعد) */
-  body.fx-merged #aiBtn{display:none!important}
-  .fx-help{position:fixed;z-index:95;display:flex;flex-direction:column;gap:8px;animation:fxHelp .18s ease-out}
-  .fx-help[hidden]{display:none}
-  .fx-help a,.fx-help button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 18px;border:0;border-radius:999px;background:#fff;color:var(--e-navy,#0b2a4a);font:inherit;font-size:15px;font-weight:700;text-decoration:none;box-shadow:0 8px 24px rgba(11,42,74,.22);white-space:nowrap;cursor:pointer}
-  .fx-help span{font-size:20px}
-  .fx-help .fx-h-wa{background:#25d366;color:#fff}
-  #fab.fx-open{background:var(--e-navy,#0b2a4a)!important;transform:none!important;border-radius:50%!important}
-  #fab.fx-open>*{opacity:0}
-  #fab.fx-open::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:700}
-  html.dark .fx-help button{background:#13243c;color:#e6eef8}
+  /* المساعد بزرار لوحده فوق الواتساب */
+  .aib{height:50px;padding:0 16px 0 13px}
+  .aib b{display:inline;font-size:14px}
+  .aib{right:22px;bottom:88px}
+  html[dir=ltr] .aib{left:22px}
+  .hero .hs-chip{bottom:154px}
+  /* القايمة مفتوحة: الزراير العايمة تستخبى */
+  body:has(#nav.open) :is(.aib,.fab,.fx-dock){opacity:0;pointer-events:none;visibility:hidden}
+  body.aib-mini .aib{width:56px;height:56px;padding:0;justify-content:center;border-radius:50%}
+  body.aib-mini .aib b,.aib.on b{display:none}
 }
-@keyframes fxHelp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* ===== أوضة «جرّب الألوان» 3D ===== */
 .room{position:relative;border-radius:18px}
@@ -1655,3 +1653,39 @@ html.dark .fb-calc input,html.dark .fb-calc select{background:#0f1e33;color:#e3e
 .room3d-tip{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:rgba(11,42,74,.78);color:#fff;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none;transition:opacity .4s}
 .room3d-tip.off,.room:not(.is3d) .room3d-tip{opacity:0}
 @media (max-width:700px){.room.is3d svg{aspect-ratio:1/.92;height:auto}.room3d-tip{font-size:12px;padding:5px 12px;bottom:8px}}
+/* ===== «المزيد» في القايمة ===== */
+.nav-more{position:relative}
+.nm-btn{background:none;border:0;color:inherit;font:inherit;padding:4px 0;cursor:pointer;white-space:nowrap}
+.nm-btn i{font-style:normal;display:inline-block;transition:transform .2s}
+.nav-more.open .nm-btn i{transform:rotate(180deg)}
+nav.links a[aria-current=page]::after{width:100%}
+@media (min-width:1101px){
+  .nm-box{display:none;position:absolute;top:calc(100% + 10px);inset-inline-start:-16px;min-width:210px;background:#fff;color:var(--jotun-blue,#003087);border-radius:14px;box-shadow:0 18px 44px rgba(11,42,74,.24);padding:8px;z-index:120}
+  .nm-box::before{content:"";position:absolute;top:-14px;inset-inline:0;height:14px}
+  .nav-more.open .nm-box{display:grid}
+  .nm-box a{padding:10px 14px!important;border-radius:9px;font-size:15px}
+  .nm-box a::after{display:none}
+  .nm-box a:hover,.nm-box a:focus-visible,.nm-box a[aria-current=page]{background:#eef3fb}
+}
+@media (max-width:1100px){
+  .nav-more,.nm-box{display:contents}.nm-btn{display:none}
+  nav.links.open{max-height:calc(100vh - 100%);max-height:calc(100dvh - 60px);overflow-y:auto;overscroll-behavior:contain}
+}
+@media (max-width:760px){nav.links.open{gap:2px;padding-block:14px 20px}}
+html.dark .nm-box{background:#13243c;color:#dbe4f0}
+html.dark .nm-box a:hover,html.dark .nm-box a[aria-current=page]{background:#1a2e4a}
+/* ===== الأسئلة الشائعة ===== */
+.tp-en{display:none}html.lang-en .tp-ar{display:none}html.lang-en .tp-en{display:block}
+html.lang-en span.tp-en{display:inline}
+#faq{scroll-margin-top:120px}
+.faq-q{display:block;width:100%;max-width:520px;margin:0 auto 14px;border:1px solid var(--line);border-radius:999px;padding:13px 20px;font:inherit;font-size:16px;background:#fff;color:inherit}
+.faq-tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}
+.faq-tabs button{border:1px solid var(--line);background:#fff;color:var(--e-navy,#0b2a4a);border-radius:999px;padding:9px 16px;font:inherit;font-size:14.5px;cursor:pointer;white-space:nowrap}
+.faq-tabs button[aria-pressed=true]{background:var(--jotun-blue,#003087)!important;color:#fff!important;border-color:transparent}
+.faq summary{gap:14px}
+.faq details a{color:var(--jotun-blue,#003087);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+html.dark .faq details a{color:#8fb4ff}html.dark .faq-q{background:#13243c;border-color:#2a4468}
+.faq-more{text-align:center;margin-top:24px}
+@media (max-width:760px){.faq-tabs{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.faq-tabs::-webkit-scrollbar{display:none}}
+@media (min-width:761px){.hero .hs-chip{inset-inline-start:200px}}
+@media (min-width:761px){html[dir=ltr] .hero .hs-chip{inset-inline-start:236px}}
