@@ -174,7 +174,9 @@ function textures() {
     sky: cv(512, 384, (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, "#b5d7f2"); s.addColorStop(.62, "#eef6fb"); g.fillStyle = s; g.fillRect(0, 0, w, h); for (let i = 0; i < 46; i++) { const c = ["143,176,138", "169,196,157", "122,159,120", "194,213,180"][i & 3], x = rnd() * w, y = h * .74 + rnd() * 60 - 30 * Math.sin(i), r = 46 + rnd() * 40, q = g.createRadialGradient(x, y, r * .35, x, y, r); q.addColorStop(0, `rgba(${c},.95)`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r) } })
   };
 }
-export async function start(room, url) {
+/* استوديو الألوان: لقطة للأوضة بألوان محايدة + رقم القطعة في كل بكسل (عشان الدوسة تحدد الكنبة أو السقف بالظبط) */
+export const shot = (url, w, h) => start(null, url, [w, h]);
+export async function start(room, url, size) {
   const cv = document.createElement("canvas"), gl = cv.getContext("webgl2", {antialias: true, alpha: false, powerPreference: "low-power"}); if (!gl) return false;
   const res = await fetch(url); if (!res.ok) return false; const bake = new Uint8Array(await res.arrayBuffer());
   const geo = build(), names = Object.keys(geo); let nv = 0; for (const k of names) nv += geo[k].p.length / 3;
@@ -207,11 +209,29 @@ export async function start(room, url) {
     for (const d of draws) { if (mir && d.refl) continue; gl.bindVertexArray(d.vao); gl.uniform3fv(u("col"), d.pick ? colr[d.pick] : d.col); gl.uniform3fv(u("sp"), d.s); gl.uniform3fv(u("emi"), d.e || [0, 0, 0]); gl.uniform1f(u("tm"), d.tm); gl.uniform1f(u("ts"), d.ts); gl.uniform1f(u("lm"), d.lm ? 1 : 0); gl.uniform1f(u("wall"), d.wall ? 1 : 0); gl.uniform1f(u("refl"), d.refl || 0);
       if (d.U) { gl.uniform4fv(u("U"), d.U); gl.uniform4fv(u("V"), d.V) } if (d.t) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, d.t) } if (d.lm) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, d.lm); gl.uniform4fv(u("LU"), d.LU); gl.uniform4fv(u("LV"), d.LV) }
       d.n ? gl.drawElements(gl.TRIANGLES, d.n, gl.UNSIGNED_INT, 0) : gl.drawArrays(gl.TRIANGLES, 0, d.cnt) } };
-  const draw = () => { const r = Math.min(devicePixelRatio || 1, 2), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r); if (!w || !h) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h }
+  const draw = () => { const r = Math.min(devicePixelRatio || 1, 2), w = size ? size[0] : Math.round(cv.clientWidth * r), h = size ? size[1] : Math.round(cv.clientHeight * r); if (!w || !h) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h }
     camera(); gl.activeTexture(gl.TEXTURE2);
     if (mw !== w >> 1 || mh !== h >> 1) { mw = w >> 1; mh = h >> 1; gl.bindTexture(gl.TEXTURE_2D, mt); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, mw, mh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, mt, 0); gl.bindRenderbuffer(gl.RENDERBUFFER, db); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, mw, mh); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, db) }
     gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, mw, mh); pass(mul(VP, [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), [eye[0], -eye[1], eye[2]], true);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, mt); gl.generateMipmap(gl.TEXTURE_2D); gl.viewport(0, 0, w, h); gl.uniform2f(u("res"), w, h); pass(VP, eye, false) };
+  if (size) {
+    colr.wall = colr.accentWall = lin("#e7e3da"); const [w, h] = size, GRP = {walnut2: "walnut", goldin: "navyg", bulb: "navyg", stem: "pampas"}, ids = {}, mk = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); return x };
+    const p2 = gl.createProgram(); gl.attachShader(p2, mk(gl.VERTEX_SHADER, "#version 300 es\nlayout(location=0) in vec3 p;uniform mat4 M;void main(){gl_Position=M*vec4(p,1.);}")); gl.attachShader(p2, mk(gl.FRAGMENT_SHADER, "#version 300 es\nprecision mediump float;uniform float k;out vec4 o;void main(){o=vec4(k/255.,0.,0.,1.);}")); gl.linkProgram(p2);
+    const uM = gl.getUniformLocation(p2, "M"), uK = gl.getUniformLocation(p2, "k"), num = n => ids[n] || (ids[n] = Object.keys(ids).length + 1);
+    /* التابلوهات مش بتتلوّن، وبرواز الحيطة المميزة قطعة لوحده مش مع الترابيزة */
+    names.forEach((n, i) => { const g = geo[n]; draws[i].id = /^art/.test(n) ? 0 : num(GRP[n] || n); if (n === "oak") { const R = []; for (let t = 0; t < g.i.length; t += 3) { const k = g.p[g.i[t] * 3] > W - .25 ? num("frame") : draws[i].id, l = R[R.length - 1]; l && l[0] === k ? l[2] += 3 : R.push([k, t, 3]) } draws[i].runs = R } }); for (const k in plane) plane[k].id = num(k === "left" ? "back" : k);
+    const f2 = gl.createFramebuffer(), c2 = gl.createRenderbuffer(), d2 = gl.createRenderbuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f2);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, c2); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, c2);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, d2); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d2);
+    return {names: ids, turn: [YA, ty, YB], at(y) {
+      if (gl.isContextLost()) return null;
+      yaw = clamp(y, YA, YB); pit = tp; gl.useProgram(pr); draw(); const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(cv, 0, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, f2); gl.useProgram(p2); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(uM, false, VP);
+      for (const d of draws) { gl.uniform1f(uK, d.id || 0); gl.bindVertexArray(d.vao); if (d.runs) for (const [k, a, c] of d.runs) { gl.uniform1f(uK, k); gl.drawElements(gl.TRIANGLES, c, gl.UNSIGNED_INT, a * 4) } else d.n ? gl.drawElements(gl.TRIANGLES, d.n, gl.UNSIGNED_INT, 0) : gl.drawArrays(gl.TRIANGLES, 0, d.cnt) }
+      const px = new Uint8Array(w * h * 4), map = new Uint8Array(w * h); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      for (let Y = 0; Y < h; Y++) for (let x = 0; x < w; x++) map[Y * w + x] = px[((h - 1 - Y) * w + x) * 4]; return {canvas: c, map};
+    }};
+  }
   /* الألوان: من الـ SVG، بتتحول بنعومة */
   const goal = {}, read = now => { for (const k of ["wall", "accentWall"]) { const f = room.querySelector("#" + k).getAttribute("fill"); if (/^#[0-9a-f]{6}$/i.test(f)) { goal[k] = lin(f); if (now) colr[k] = goal[k].slice() } } kick() };
   let last = 0; const tick = t => { raf = 0; const dt = Math.min(50, t - last || 16); last = t; let more = false; const e = 1 - Math.exp(-dt / 130), slow = 1 - Math.exp(-dt / (drag || touched ? 90 : 620));

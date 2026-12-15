@@ -322,7 +322,9 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#stBuy
 /* =====================================================================
    التجربة على الصورة
    - الصورة بتتصغّر لـ 1400 بكسل كحد أقصى
-   - 🪄 تحديد: ملء من النقطة اللي اتداس عليها بمسافة اللون (Lab) + وقف عند الحواف
+   - 🪄 تحديد ذكي: موديل SlimSAM بيشتغل على جهاز العميل (assets/worker.js) – دوسة = حيطة/سقف/قطعة، ومشوار بالصباع = القطعة كلها
+   - لو الموديل مش شغال (جهاز قديم/نت ضعيف): ملء من النقطة بمسافة اللون (Lab) + وقف عند الحواف
+   - الأوضة النموذجية: لقطة من مجسّم assets/room3d.js ومعاها رقم القطعة لكل بكسل
    - التلوين بيحافظ على الضل والنور: بنحط لون جوتن ونحرّك الإضاءة حسب إضاءة الحيطة الأصلية
    ===================================================================== */
 const V = (() => {
@@ -330,12 +332,20 @@ const V = (() => {
   let W = 0, H = 0, N = 0, src = null, Lb = null, Ab = null, Bb = null, edge = null, own = null, img = null, Yl = null, CR = null, CG = null, CB = null, fin = "matt";
   /* جدول تحويل من الخطي لـ sRGB (أسرع من الحساب لكل بكسل) */
   const S2 = new Uint8ClampedArray(4097); for (let i = 0; i <= 4096; i++) S2[i] = toSrgb(i / 4096);
-  let layers = [], act = 0, mode = "wand", tol = 14, size = 30, hist = [], painting = false, last = null, dirty = false, hintT;
-  const MAXL = 5;
-  const newLayer = c => ({c: c || cur, mean: 50});
-  layers = [newLayer(cur)];
+  let trail = null, layers = [], act = 0, mode = "wand", tol = 14, size = 30, hist = [], painting = false, last = null, dirty = false, hintT;
+  /* الأجزاء: k = wall حيطة / ceil سقف / furn أثاث */
+  const MAXL = 8, KN = {wall: "حيطة", ceil: "السقف", furn: "أثاث"}, K1 = {wall: "الحيطان", ceil: "السقف", furn: "الأثاث"};
+  const newLayer = (c, k = "wall") => ({c: c || cur, k});
+  const white = () => byCode("7236") || COLS.filter(c => LAB(c)[0] > 93).sort((a, b) => Math.hypot(LAB(a)[1], LAB(a)[2]) - Math.hypot(LAB(b)[1], LAB(b)[2]))[0] || cur;
+  const preset = c => [newLayer(c, "wall"), newLayer(white(), "ceil"), newLayer(harmonies(c)[3][1][0] || c, "furn")];
+  const nameOf = l => { const same = layers.filter(x => x.k === l.k), n = same.indexOf(l); return n ? `${KN[l.k]} ${num(n + 1)}` : K1[l.k] };
+  const usedL = () => layers.filter((l, j) => cntL[j + 1] > 0), actual = () => { const u = usedL(); return u.length ? u : [layers[act]] };
+  const layTxt = () => actual().map(l => `• ${nameOf(l)}: ${l.c.n} – كود ${l.c.c}`).join("\n");
+  let cntL = [], seg = null, segN = 0, ids = null, demo = null, demoYaw = 0;
+  layers = preset(cur);
 
-  function load(source) {
+  function load(source, map) {
+    ids = map || null; if (!map) demo = null; lastTap = null; $("#stTurn").hidden = !map;
     const MAX = 1700; let w = source.naturalWidth || source.width, h = source.naturalHeight || source.height;
     if (!w || !h) return toast("الصورة دي مش مفهومة – جرّب صورة تانية");
     const k = Math.min(1, MAX / Math.max(w, h)); W = Math.round(w * k); H = Math.round(h * k); N = W * H;
@@ -360,10 +370,10 @@ const V = (() => {
       const i = y * W + x, gx = Lb[i + 1] - Lb[i - 1], gy = Lb[i + W] - Lb[i - W];
       edge[i] = Math.hypot(gx, gy) + .6 * (Math.abs(Ab[i + 1] - Ab[i - 1]) + Math.abs(Bb[i + W] - Bb[i - W]));
     }
-    own = new Uint8Array(N);   // 0 = مش متلوّن، 1..5 = رقم الحيطة
-    layers = [newLayer(layers[act] ? layers[act].c : cur)]; act = 0; hist = [];
-    $("#stEmpty").hidden = true; box.hidden = false; $("#stTools").classList.remove("off");
-    setCompare(false); draw(); renderLayers(); renderMini(); hint("🪄 دوس على الحيطة اللي عايز تلوّنها");
+    own = new Uint8Array(N); seg = new Uint8Array(N); segN = 0;   // 0 = مش متلوّن، 1..5 = رقم الحيطة
+    if (!map) { layers = layers.slice(0, 3); act = 0 } hist = [];
+    $("#stEmpty").hidden = true; box.hidden = false; { const g = $("#stStage"); g.classList.add("has"); g.classList.toggle("wide", W > H * 1.15); box.style.setProperty("--pic-h", out.getBoundingClientRect().height + "px") } $("#stTools").classList.remove("off");
+    setCompare(false); draw(); renderLayers(); renderMini(); if (!map) { hint("اختار الجزء من «هتلوّن إيه؟» ودوس عليه في الصورة"); smart.image() } else smart.off();
   }
   function blur(A, tmp) {   // متوسط 3×3 سريع (أفقي ثم رأسي)
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; tmp[i] = (A[x > 0 ? i - 1 : i] + A[i] + A[x < W - 1 ? i + 1 : i]) / 3 }
@@ -378,13 +388,24 @@ const V = (() => {
      - التشطيب: مطفي / حريري / لامع – الحريري واللامع بيزوّدوا لمعة على أماكن النور
      - حافة ناعمة (feather) بدل الحافة المسنّنة
      ================================================================= */
+  /* إضاءة المرجع: «وسط» إضاءة الجزء (من غير أغمق ٢٠٪ وأفتح ٨٪ – ضل ولمعة ومفاتيح) عشان اللون يطلع زي الكود.
+     الحيطان والسقف: مرجع واحد للجزء كله (فرق النور بين الحيطان بيفضل). الأثاث: كل دوسة لوحدها (كنبة فاتحة وكرسي غامق) */
+  const MAXREG = 250; let LV = null;
+  function levels() {
+    if (LV && LV.own === own && painting) return LV;
+    const reg = new Uint8Array(N), BN = 256, mid = (h, a = .2, z = .92) => { let t = 0; for (const v of h) t += v; if (!t) return .3; let c = 0, s = 0, n = 0; for (let i = 0; i < BN; i++) { const lo = Math.max(c, t * a), hi = Math.min(c + h[i], t * z); if (hi > lo) { s += ((i + .5) / BN) ** 2 * (hi - lo); n += hi - lo } c += h[i] } return Math.max(.004, n ? s / n : .3) };
+    const bin = i => Math.min(BN - 1, Math.sqrt(Yl[i]) * BN | 0), all = Array.from({length: MAXL + 1}, () => new Uint32Array(BN)); cntL = new Uint32Array(MAXL + 1);
+    for (let i = 0; i < N; i++) { const k = own[i]; if (k) { all[k][bin(i)]++; cntL[k]++ } }
+    const ref = new Float32Array(MAXREG + MAXL + 2).fill(.3); for (let k = 1; k <= MAXL; k++) if (cntL[k]) ref[MAXREG + k] = mid(all[k]);
+    /* seg = رقم الدوسة اللي حددت البكسل */
+    const H2 = {}, S2n = {}; for (let i = 0; i < N; i++) { const k = own[i], g = seg[i]; if (!k || !g || layers[k - 1].k !== "furn") continue; (H2[g] || (H2[g] = new Uint32Array(BN)))[bin(i)]++; S2n[g] = (S2n[g] || 0) + 1 }
+    for (const g in H2) if (S2n[g] > N * .0015) ref[g] = mid(H2[g], .3, .94); for (let i = 0; i < N; i++) { const k = own[i], g = seg[i]; if (k && g && layers[k - 1].k === "furn" && S2n[g] > N * .0015) reg[i] = g }
+    return LV = {own, ref, reg};
+  }
   function draw() {
     if (!src) return;
     const s = src.data, o = img.data; o.set(s);
-    const sumY = new Float64Array(MAXL + 1), cnt = new Uint32Array(MAXL + 1);
-    for (let i = 0; i < N; i++) { const k = own[i]; if (k) { sumY[k] += Yl[i]; cnt[k]++ } }
-    /* متوسط «مقصوص»: بنستبعد أغمق وأفتح بكسلات (مفاتيح، ضل كنبة) عشان اللون يطلع مظبوط */
-    const meanY = [0]; for (let k = 1; k <= MAXL; k++) meanY[k] = cnt[k] ? sumY[k] / cnt[k] : .3;
+    const {ref, reg} = levels();
     const tg = layers.map(ly => hex2rgb(ly.c.h).map(toLin));
     /* قناع ناعم: لكل بكسل نسبة التغطية (0..1) بعد تنعيم 3×3 مرتين */
     const A = new Float32Array(N), T = new Float32Array(N);
@@ -400,7 +421,7 @@ const V = (() => {
     const soft = v => v <= .82 ? v : .82 + (v - .82) / (1 + (v - .82) * 5.5);
     for (let i = 0; i < N; i++) {
       const a = A[i]; if (a <= 0) continue; const k = near[i]; if (!k) continue; const t = tg[k - 1]; if (!t) continue;
-      let sh = Yl[i] / meanY[k];
+      let sh = Yl[i] / ref[reg[i] || MAXREG + k];
       if (con !== 1) sh = Math.pow(sh, con);
       const hl = sh > 1 ? (sh - 1) * (sh - 1) * spec : 0, p = i * 4;
       const r = soft(t[0] * sh * (1 + CAST * (CR[i] - 1)) + hl), g = soft(t[1] * sh * (1 + CAST * (CG[i] - 1)) + hl), b = soft(t[2] * sh * (1 + CAST * (CB[i] - 1)) + hl);
@@ -410,36 +431,8 @@ const V = (() => {
     }
     octx.putImageData(img, 0, 0); dirty = true; updWa();
   }
-  function drawOld() {
-    if (!src) return;
-    const s = src.data, o = img.data; o.set(s);
-    /* لكل حيطة: متوسط إضاءتها، وجدول ألوان حسب إضاءة البكسل (أسرع بكتير من التحويل لكل بكسل) */
-    const sum = new Float64Array(MAXL + 1), cnt = new Uint32Array(MAXL + 1);
-    for (let i = 0; i < N; i++) { const k = own[i]; if (k) { sum[k] += Lb[i]; cnt[k]++ } }
-    const LUT = layers.map((ly, j) => {
-      const m = cnt[j + 1] ? sum[j + 1] / cnt[j + 1] : 50, [Lt, at, bt] = LAB(ly.c), T = new Uint8ClampedArray(101 * 3);
-      for (let v = 0; v <= 100; v++) {
-        /* الضل والنور: فرق إضاءة البكسل عن متوسط الحيطة، متقلّص شوية للألوان الغامقة */
-        const k = Lt < 40 ? .55 : Lt < 65 ? .75 : .9, L = Math.max(0, Math.min(100, Lt + (v - m) * k));
-        const rgb = lab2rgb(L, at * (L / Math.max(Lt, 1)) ** .15, bt * (L / Math.max(Lt, 1)) ** .15);
-        T[v * 3] = rgb[0]; T[v * 3 + 1] = rgb[1]; T[v * 3 + 2] = rgb[2];
-      }
-      return T;
-    });
-    for (let i = 0; i < N; i++) {
-      const k = own[i]; if (!k) continue; const T = LUT[k - 1]; if (!T) continue;
-      const v = Math.max(0, Math.min(100, Math.round(Lb[i]))) * 3, p = i * 4;
-      o[p] = T[v]; o[p + 1] = T[v + 1]; o[p + 2] = T[v + 2];
-    }
-    /* تنعيم حافة التلوين (بكسل واحد) عشان الحدود ما تبقاش مسنّنة */
-    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-      const i = y * W + x, k = own[i];
-      if (k === own[i - 1] && k === own[i + 1] && k === own[i - W] && k === own[i + W]) continue;
-      const p = i * 4; for (let c = 0; c < 3; c++) o[p + c] = (o[p + c] * 2 + o[p + c - 4] + o[p + c + 4] + o[p + c - W * 4] + o[p + c + W * 4]) / 6;
-    }
-    octx.putImageData(img, 0, 0); dirty = true; updWa();
-  }
-  const snap = () => { hist.push(own.slice()); if (hist.length > 12) hist.shift() };
+  const nextSeg = () => segN = segN % 249 + 1;
+  const snap = () => { hist.push([own.slice(), seg.slice()]); if (hist.length > 12) hist.shift() };
   function fill(x0, y0) {
     const s0 = y0 * W + x0, L0 = Lb[s0], A0 = Ab[s0], B0 = Bb[s0], T = tol, ET = 4 + tol * .6, STEP = .9 + tol * .09;
     const seen = new Uint8Array(N), st = [s0], hit = []; seen[s0] = 1;
@@ -459,9 +452,81 @@ const V = (() => {
     /* سد الخروم الصغيرة (مقابس، بقع) بتمدد وانكماش بكسلين */
     const m = new Uint8Array(N); for (const i of hit) m[i] = 1;
     const dil = morph(morph(m, 1), 1), cl = morph(morph(dil, 0), 0);
-    const k = act + 1; let c = 0; for (let i = 0; i < N; i++) if (cl[i]) { own[i] = k; c++ }
+    const k = act + 1, g = nextSeg(); let c = 0; for (let i = 0; i < N; i++) if (cl[i]) { own[i] = k; seg[i] = g; c++ }
     return c;
   }
+  /* ---------- التحديد الذكي ---------- */
+  let lastTap = null;
+  const smart = (() => {
+    let w = null, state = "off", id = 0, wait = [], iw = 0, ih = 0, t0 = 0, tm = 0, est = LS.get("everest-seg-ms", 12000);
+    const ui = $("#stAi"), bar = (p, t) => { ui.hidden = false; ui.classList.remove("ok"); ui.innerHTML = `<b>${t}</b><i><u style="width:${Math.round(p * 100)}%"></u></i>` };
+    const stopT = () => { clearInterval(tm); tm = 0 };
+    const fail = () => { stopT(); state = "fail"; ui.hidden = true; if (w) { w.terminate(); w = null } box.classList.remove("st-busy"); const q = wait; wait = []; for (const j of q) classic(j.p[0], j.p[1]) };
+    const analyse = () => {
+      state = "work"; t0 = performance.now(); stopT(); const f = () => bar(Math.min(.96, (performance.now() - t0) / est), "🪄 بنتعرّف على الحيطان والأثاث…"); f(); tm = setInterval(f, 250);
+      const k = 1024 / Math.max(W, H); iw = Math.round(W * k); ih = Math.round(H * k); const c = document.createElement("canvas"); c.width = iw; c.height = ih; const x = c.getContext("2d", {willReadFrequently: true}); x.imageSmoothingQuality = "high"; x.drawImage(before, 0, 0, iw, ih);
+      const d = x.getImageData(0, 0, iw, ih).data; w.postMessage({t: "img", id, w: iw, h: ih, d}, [d.buffer]);
+    };
+    const boot = () => {
+      state = "load"; bar(0, "⬇️ بنحمّل التحديد الذكي (مرة واحدة بس)…");
+      try { w = new Worker("assets/worker.js?v=1") } catch (e) { return fail() }
+      w.onerror = fail;
+      w.onmessage = e => { const m = e.data;
+        if (m.t === "load") { if (state === "load") bar(m.p, "⬇️ بنحمّل التحديد الذكي (مرة واحدة بس)…") }
+        else if (m.t === "ready") analyse();
+        else if (m.t === "fail") fail();
+        else if (m.t === "embedded" && m.id === id) { stopT(); est = m.ms * 1.1; LS.set("everest-seg-ms", est); state = "on"; ui.classList.add("ok"); ui.innerHTML = "<b>✓ جاهز – دوس على أي حيطة أو سقف أو قطعة أثاث</b>"; setTimeout(() => { if (state === "on") ui.hidden = true }, 4500); const q = wait; wait = []; q.forEach(send) }
+        else if (m.t === "mask" && m.id === id) { const j = jobs.get(m.n); jobs.delete(m.n); box.classList.remove("st-busy"); if (j && j.k < layers.length) { lastTap = {m, j, own: own.slice(), seg: seg.slice(), g: nextSeg()}; snap(); if (!apply()) { hist.pop(); lastTap = null; hint("ما عرفناش نحدد المكان ده – جرّب الفرشاة 🖌️") } else { hint(j.p.length > 2 ? "تمام ✓ – لو زاد أو نقص حرّك «حجم التحديد»" : layers[j.k].k === "furn" ? "لو اتحدد جزء بس، مشّي صباعك على القطعة كلها" : "لو زاد أو نقص حرّك «حجم التحديد»"); track("studio_smart", {}) } } } };
+    };
+    const jobs = new Map(); let n = 0;
+    const send = j => { box.classList.add("st-busy"); jobs.set(++n, j); const k = iw / W; w.postMessage({t: "pt", id, n, p: j.p.map(v => v * k)}) };
+    return {
+      image() { id++; wait = []; jobs.clear(); if (!window.Worker || !window.WebAssembly || state === "fail") return;
+        const c = navigator.connection || {}; if (!w && (c.saveData || /2g/.test(c.effectiveType || ""))) { state = "ask"; ui.hidden = false; ui.classList.remove("ok"); ui.innerHTML = '<button type="button">🪄 شغّل التحديد الذكي (حوالي ٢٠ ميجا)</button>'; ui.firstChild.onclick = boot; return }
+        if (!w) boot(); else if (state !== "load") analyse() },
+      off() { id++; wait = []; jobs.clear(); stopT(); if (state !== "fail") state = w ? "idle" : "off"; ui.hidden = true },
+      /* true = اتعامل معاها */
+      tap(p) { const j = {p, k: act}; if (state === "on") { send(j); return true } if (state === "load" || state === "work") { wait.push(j); hint("ثواني وهتتلوّن لوحدها…"); return true } return false }
+    };
+  })();
+  const boxBlur = (A, w, h, r) => { const T = new Float32Array(w * h), n = 2 * r + 1;
+    for (let y = 0; y < h; y++) { let s = 0; const o = y * w; for (let x = -r; x <= r; x++) s += A[o + Math.max(0, Math.min(w - 1, x))]; for (let x = 0; x < w; x++) { T[o + x] = s / n; s += A[o + Math.min(w - 1, x + r + 1)] - A[o + Math.max(0, x - r)] } }
+    for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y <= r; y++) s += T[Math.max(0, Math.min(h - 1, y)) * w + x]; for (let y = 0; y < h; y++) { A[y * w + x] = s / n; s += T[Math.min(h - 1, y + r + 1) * w + x] - T[Math.max(0, y - r) * w + x] } }
+    return A };
+  /* بيطبّق آخر تحديد ذكي حسب «حجم التحديد» */
+  function apply() {
+    const {m, j} = lastTap, M = 256, MM = M * M, kx = M / Math.max(W, H), mw = Math.min(M, Math.ceil(W * kx)), mh = Math.min(M, Math.ceil(H * kx)), kind = layers[j.k].k, lvl = tol < 10 ? 0 : tol < 22 ? 1 : 2;
+    /* ١) اختيار الاقتراح: ثقة الموديل × ثبات الحدود × إن كل النقط جواه */
+    const cands = (d, iou, P) => [0, 1, 2].map(q => { const v = d.subarray(q * MM, (q + 1) * MM); let a = 0, b = 0, z = 0; for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) { const t = v[y * M + x]; if (t > 0) z++; if (t > 1) a++; if (t > -1) b++ }
+      let inn = 0; for (let i = 0; i < P.length; i += 2) if (v[Math.min(mh - 1, P[i + 1] * kx | 0) * M + Math.min(mw - 1, P[i] * kx | 0)] > 0) inn++; return {v, z, s: iou[q] * Math.sqrt(a / (b || 1)) * (.3 + .7 * inn / (P.length / 2))} }).filter(c => c.z > 12);
+    const C = cands(m.d, m.iou, j.p); if (!C.length) return 0; const top = Math.max(...C.map(c => c.s)), by = (f, g) => C.filter(c => c.s > top * f).sort((a, b) => g * (a.z - b.z))[0];
+    const best = lvl === 0 ? by(.6, 1) : lvl === 2 ? by(.6, -1) : j.p.length > 2 ? by(.86, -1) : C.find(c => c.s === top);
+    /* المشوار: بنضم تحديد كل نقطة لوحدها (لو مش أكبر من القطعة) عشان القماش المنقوش يتحدد كله */
+    if (m.each) { best.v = best.v.slice(); m.each.forEach((e, i) => { const D = cands(e.d, e.iou, j.p.slice(i * 2, i * 2 + 2)).filter(c => c.z <= best.z * (lvl === 2 ? 1.3 : 1.05)).sort((a, b) => b.s - a.s)[0]; if (D && D.s > .7) for (let t = 0; t < MM; t++) if (D.v[t] > best.v[t]) best.v[t] = D.v[t] }) }
+    /* ٢) تنضيف: شيل الفتافيت وسد الخروم الصغيرة */
+    const v = best.v.slice(), lab = new Int32Array(MM), comps = [];
+    for (let i = 0; i < MM; i++) { if (lab[i] || i % M >= mw || i >= mh * M) continue; const on = v[i] > 0, L = comps.length + 1, st = [i]; let c = 0, edgeT = false; lab[i] = L; while (st.length) { const t = st.pop(), x = t % M, y = t / M | 0; c++; if (!x || !y || x === mw - 1 || y === mh - 1) edgeT = true; for (const u of [x ? t - 1 : -1, x < mw - 1 ? t + 1 : -1, y ? t - M : -1, y < mh - 1 ? t + M : -1]) if (u >= 0 && !lab[u] && (v[u] > 0) === on) { lab[u] = L; st.push(u) } } comps.push({on, c, edgeT, tap: false}) }
+    for (let i = 0; i < j.p.length; i += 2) { const c = comps[lab[Math.min(mh - 1, j.p[i + 1] * kx | 0) * M + Math.min(mw - 1, j.p[i] * kx | 0)] - 1]; if (c) c.tap = true }
+    const big = Math.max(1, ...comps.filter(c => c.on).map(c => c.c)), least = kind === "furn" ? Math.max(40, big * .08) : 70;
+    for (let i = 0; i < MM; i++) { const c = comps[lab[i] - 1]; if (!c) continue; if (c.on && !c.tap && c.c < least) v[i] = -3; else if (!c.on && !c.edgeT && c.c < 26) v[i] = 2 }
+    /* ٣) تكبير لمقاس الصورة */
+    const V0 = new Float32Array(N); for (let y = 0; y < H; y++) { const fy = Math.max(0, Math.min(mh - 1.001, (y + .5) * kx - .5)), b = fy | 0, t = fy - b, b2 = Math.min(mh - 1, b + 1); for (let x = 0; x < W; x++) { const fx = Math.max(0, Math.min(mw - 1.001, (x + .5) * kx - .5)), a = fx | 0, s = fx - a, a2 = Math.min(mw - 1, a + 1); V0[y * W + x] = (v[b * M + a] * (1 - s) + v[b * M + a2] * s) * (1 - t) + (v[b2 * M + a] * (1 - s) + v[b2 * M + a2] * s) * t } }
+    /* ٤) ظبط الحافة على لون الصورة نفسها: كل بكسل قريب من الحد بينضم للناحية اللي لونها أقرب له */
+    const hw = W >> 1, hh = H >> 1, hn = hw * hh, r = Math.max(2, Math.round(Math.max(W, H) / 1024 * 2.6)), B = new Float32Array(hn), hi = (x, y) => Math.min(hh - 1, y >> 1) * hw + Math.min(hw - 1, x >> 1);
+    for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) B[y * hw + x] = V0[2 * y * W + 2 * x] > 0 ? 1 : 0; boxBlur(B, hw, hh, r);
+    const side = f => { const A = [0, 1, 2, 3].map(() => new Float32Array(hn)); for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) { const i = y * hw + x, q = 2 * y * W + 2 * x; if (f(B[i])) { A[0][i] = Lb[q]; A[1][i] = Ab[q]; A[2][i] = Bb[q]; A[3][i] = 1 } } return A.map(a => boxBlur(a, hw, hh, r * 3)) };
+    const I = side(b => b > .985), O = side(b => b < .015), R = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, h = hi(x, y); let on = V0[i] > 0; if (B[h] >= .015 && B[h] <= .985 && I[3][h] > .01 && O[3][h] > .01) { const d = A => Math.hypot((Lb[i] - A[0][h] / A[3][h]) * .8, Ab[i] - A[1][h] / A[3][h], Bb[i] - A[2][h] / A[3][h]), a = d(I), b = d(O); on = (b - a) / (a + b + 5) + .3 * Math.max(-1, Math.min(1, V0[i] / 3)) > 0 } R[i] = on ? 1 : 0 }
+    let X = Float32Array.from(R); boxBlur(X, W, H, 2); for (let i = 0; i < N; i++) R[i] = X[i] > .5 ? 1 : 0;
+    /* ٥) ما بنمسحش جزء تاني متلوّن إلا لو العميل داس عليه هو نفسه */
+    const o0 = lastTap.own, from = new Set([0, j.k + 1]); for (let i = 0; i < j.p.length; i += 2) from.add(o0[(j.p[i + 1] | 0) * W + (j.p[i] | 0)]);
+    let c = 0; own = o0.slice(); seg = lastTap.seg.slice(); for (let i = 0; i < N; i++) if (R[i] && from.has(own[i])) { own[i] = j.k + 1; seg[i] = lastTap.g; c++ }
+    if (c) draw(); return c;
+  }
+  /* من غير الموديل: الطريقة القديمة */
+  function classic(x, y) { lastTap = null; snap(); box.classList.add("st-busy"); setTimeout(() => { const n = fill(Math.round(x), Math.round(y)); box.classList.remove("st-busy"); if (!n) { hist.pop(); hint("المكان ده صغير أو فيه تفاصيل كتير – جرّب الفرشاة 🖌️") } else { draw(); hint("لو اللون خرج برّه قلّل «حجم التحديد» أو امسح بالممحاة"); track("studio_wand", {}) } }, 10) }
+  /* الأوضة النموذجية: القطعة معروفة بالظبط */
+  function pickId(P) { const S = new Set(); for (let i = 0; i < P.length; i += 2) S.add(ids[(P[i + 1] | 0) * W + (P[i] | 0)]); S.delete(0); if (!S.size) return hint("ده شباك أو تابلو – دوس على حيطة أو قطعة أثاث"); lastTap = null; snap(); for (let i = 0; i < N; i++) if (S.has(ids[i])) { own[i] = act + 1; seg[i] = ids[i] } draw(); hint("جرّب لون تاني، أو اختار جزء تاني ولوّنه") }
   function morph(m, grow) {
     const r = new Uint8Array(N);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -484,22 +549,26 @@ const V = (() => {
   let raf = 0; const later = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw() }) };
   out.addEventListener("pointerdown", e => {
     if (!src || cmp) return; const p = pos(e);
-    if (mode === "wand") {
-      snap(); box.classList.add("st-busy");
-      setTimeout(() => { const n = fill(Math.round(p[0]), Math.round(p[1])); box.classList.remove("st-busy"); if (!n) { hist.pop(); hint("المكان ده صغير أو فيه تفاصيل كتير – جرّب الفرشاة 🖌️") } else { draw(); hint("لو اللون خرج برّه الحيطة قلّل «دقة التحديد» أو امسح بالممحاة") ; track("studio_wand", {}) } }, 10);
-      return;
-    }
-    e.preventDefault(); out.setPointerCapture(e.pointerId); snap(); painting = true; last = p; dab(...p); later();
+    if (e.button) return;
+    if (mode === "wand") { trail = [p]; try { out.setPointerCapture(e.pointerId) } catch (x) {} return }
+    lastTap = null; e.preventDefault(); out.setPointerCapture(e.pointerId); snap(); painting = true; last = p; dab(...p); later();
   });
-  out.addEventListener("pointermove", e => { if (!painting) return; const p = pos(e); line(last, p); last = p; later() });
+  out.addEventListener("pointermove", e => { if (trail) { const p = pos(e), q = trail[trail.length - 1], lw = Math.max(W, H) / 160; if (Math.hypot(p[0] - q[0], p[1] - q[1]) < lw * 1.5) return; trail.push(p); if (trail.length > 2) { octx.strokeStyle = "rgba(254,178,6,.9)"; octx.lineWidth = lw; octx.lineCap = "round"; octx.beginPath(); octx.moveTo(...q); octx.lineTo(...p); octx.stroke() } return } if (!painting) return; const p = pos(e); line(last, p); last = p; later() });
   const up = () => { painting = false; last = null };
-  out.addEventListener("pointerup", up); out.addEventListener("pointercancel", up);
+  out.addEventListener("pointerup", () => {
+    up(); const t = trail; trail = null; if (!t || !src) return;
+    /* دوسة = نقطة، مشوار = لحد ٦ نقط متوزعة عليه */
+    const len = t.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - t[i][0], p[1] - t[i][1]), 0), one = len < Math.max(W, H) * .035, P = one ? t[0] : Array.from({length: 6}, (_, i) => t[Math.round(i * (t.length - 1) / 5)]).flat();
+    if (t.length > 2) octx.putImageData(img, 0, 0);
+    if (ids) pickId(P); else if (!smart.tap(P)) classic(P[0], P[1]);
+  });
+  out.addEventListener("pointercancel", () => { up(); if (trail && trail.length > 2) octx.putImageData(img, 0, 0); trail = null });
 
   function hint(t) { const h = $("#stHint"); h.textContent = t; h.classList.remove("off"); clearTimeout(hintT); hintT = setTimeout(() => h.classList.add("off"), 5000) }
   let cmp = false;
   function setCompare(on) {
     cmp = on; box.classList.toggle("cmp", on); $("#stSplit").hidden = !on; $("#stCompare").classList.toggle("btn-primary", on);
-    if (on) { split(); hint("حرّك الشريط عشان تشوف قبل وبعد") }
+    if (on) { box.style.setProperty("--pic-h", out.getBoundingClientRect().height + "px"); split(); hint("حرّك الشريط عشان تشوف قبل وبعد") }
   }
   const split = () => { const v = +$("#stSplit").value; before.style.clipPath = `inset(0 ${100 - v}% 0 0)`; box.style.setProperty("--split", v + "%") };
   $("#stSplit").addEventListener("input", split);
@@ -507,33 +576,34 @@ const V = (() => {
   $("#stMode").addEventListener("click", e => {
     const b = e.target.closest("[data-m]"); if (!b) return; mode = b.dataset.m; chipToggle($("#stMode"), "m", mode);
     box.classList.toggle("paint", mode !== "wand"); $("#stSizeRow").hidden = mode === "wand"; $("#stTol").closest("label").hidden = mode !== "wand";
-    if (src) hint(mode === "brush" ? "🖌️ لوّن بصباعك أو بالماوس" : mode === "erase" ? "🧽 امسح اللون من الأماكن الزيادة" : "🪄 دوس على الحيطة");
+    if (src) hint(mode === "brush" ? "🖌️ لوّن بصباعك أو بالماوس" : mode === "erase" ? "🧽 امسح اللون من الأماكن الزيادة" : "🪄 دوس على الجزء اللي عايز تلوّنه");
   });
-  const tolTxt = () => $("#stTolV").textContent = tol < 10 ? "دقيق" : tol < 22 ? "متوسط" : "واسع";
-  $("#stTol").addEventListener("input", e => { tol = +e.target.value; tolTxt() }); tolTxt();
+  const tolTxt = () => $("#stTolV").textContent = tol < 10 ? "أصغر" : tol < 22 ? "متوسط" : "أكبر";
+  $("#stTol").addEventListener("input", e => { const z = v => v < 10 ? 0 : v < 22 ? 1 : 2, a = z(tol); tol = +e.target.value; tolTxt(); if (lastTap && z(tol) !== a && lastTap.j.k < layers.length) apply() }); tolTxt();
   $("#stSize").addEventListener("input", e => size = +e.target.value);
-  $("#stUndo").onclick = () => { if (!hist.length) return toast("مفيش حاجة نرجعها"); own = hist.pop(); draw() };
-  $("#stClear").onclick = () => { if (!src) return; snap(); for (let i = 0; i < N; i++) if (own[i] === act + 1) own[i] = 0; draw() };
-  $("#stAddLayer").onclick = () => {
-    if (layers.length >= MAXL) return toast(`أقصى عدد ${num(MAXL)} حيطان`);
-    const used = new Set(layers.map(l => l.c.c)), nx = favs.map(byCode).find(c => c && !used.has(c.c)) || harmonies(layers[act].c)[1][1][0] || cur;
-    layers.push(newLayer(nx)); act = layers.length - 1; renderLayers(); renderMini(); if (src) hint("🪄 دوس على الحيطة التانية");
-  };
+  $("#stUndo").onclick = () => { if (!hist.length) return toast("مفيش حاجة نرجعها"); lastTap = null; [own, seg] = hist.pop(); draw() };
+  $("#stClear").onclick = () => { if (!src) return; lastTap = null; snap(); for (let i = 0; i < N; i++) if (own[i] === act + 1) own[i] = 0; draw() };
+  $("#stAdd").addEventListener("click", e => {
+    const b = e.target.closest("[data-add]"); if (!b) return; const k = b.dataset.add;
+    if (layers.length >= MAXL) return toast(`أقصى عدد ${num(MAXL)} أجزاء`);
+    const used = new Set(layers.map(l => l.c.c)), nx = favs.map(byCode).find(c => c && !used.has(c.c)) || harmonies(layers[act].c).flatMap(g => g[1]).find(c => !used.has(c.c)) || cur;
+    layers.push(newLayer(nx, k)); act = layers.length - 1; renderLayers(); renderMini(); if (src) hint(k === "furn" ? "🪄 دوس على القطعة التانية" : "🪄 دوس على الحيطة التانية");
+  });
   $("#stLayers").addEventListener("click", e => {
     const del = e.target.closest("[data-ldel]");
-    if (del) { const j = +del.dataset.ldel; if (layers.length < 2) return; snap(); for (let i = 0; i < N; i++) { if (own[i] === j + 1) own[i] = 0; else if (own[i] > j + 1) own[i]-- } layers.splice(j, 1); act = Math.min(act, layers.length - 1); renderLayers(); renderMini(); draw(); return }
-    const b = e.target.closest("[data-l]"); if (b) { act = +b.dataset.l; renderLayers(); renderMini() }
+    if (del) { const j = +del.dataset.ldel; if (j < 3) return; lastTap = null; for (let i = 0; i < N; i++) { if (own[i] === j + 1) own[i] = 0; else if (own[i] > j + 1) own[i]-- } layers.splice(j, 1); hist = []; act = Math.min(act, layers.length - 1); renderLayers(); renderMini(); draw(); return }
+    const b = e.target.closest("[data-l]"); if (b) { act = +b.dataset.l; renderLayers(); renderMini(); if (src && mode === "wand") hint({wall: "🪄 دوس على الحيطة", ceil: "🪄 دوس على السقف", furn: "🪄 دوس على القطعة، أو مشّي صباعك عليها كلها"}[layers[act].k]) }
   });
   function setColour(c) { if (!c) return; layers[act].c = c; renderLayers(); renderMini(); if (src) draw() }
 
   /* الحفظ: الصورة + شريط بالألوان وأكوادها */
   function exportCanvas() {
-    const used = layers.filter((l, j) => own && own.some(k => k === j + 1)), bar = Math.round(Math.max(70, W * .07)), cv = document.createElement("canvas");
+    const used = usedL(), bar = Math.round(Math.max(70, W * .07)), cv = document.createElement("canvas");
     cv.width = W; cv.height = H + bar; const x = cv.getContext("2d");
     x.drawImage(out, 0, 0); x.fillStyle = "#fff"; x.fillRect(0, H, W, bar);
     const sw = bar * .62, fs = Math.round(bar * .2); x.textBaseline = "middle"; x.direction = "rtl"; x.textAlign = "right";
     let px = W - bar * .2;
-    for (const l of (used.length ? used : layers)) { x.fillStyle = l.c.h; x.fillRect(px - sw, H + (bar - sw) / 2, sw, sw); x.strokeStyle = "rgba(0,0,0,.15)"; x.strokeRect(px - sw, H + (bar - sw) / 2, sw, sw); x.fillStyle = "#222"; x.font = `600 ${fs}px "Noto Sans Arabic",sans-serif`; const t = `${l.c.n} ${l.c.c}`; x.fillText(t, px - sw - 8, H + bar / 2); px -= sw + 16 + x.measureText(t).width + bar * .3; if (px < W * .35) break }
+    for (const l of (used.length ? used : layers)) { x.fillStyle = l.c.h; x.fillRect(px - sw, H + (bar - sw) / 2, sw, sw); x.strokeStyle = "rgba(0,0,0,.15)"; x.strokeRect(px - sw, H + (bar - sw) / 2, sw, sw); x.fillStyle = "#222"; x.font = `600 ${fs}px "Noto Sans Arabic",sans-serif`; const t = `${nameOf(l)}: ${l.c.n} ${l.c.c}`; x.fillText(t, px - sw - 8, H + bar / 2); px -= sw + 16 + x.measureText(t).width + bar * .3; if (px < W * .35) break }
     x.textAlign = "left"; x.fillStyle = "#666"; x.font = `${Math.round(fs * .85)}px "Noto Sans Arabic",sans-serif`; x.fillText("إفرست للدهانات · ألوان جوتن", bar * .2, H + bar / 2);
     return cv;
   }
@@ -544,13 +614,14 @@ const V = (() => {
     track("studio_save", {}); toast("الصورة اتحفظت ✓");
   };
   $("#stShare").onclick = async () => {
-    if (!src) return; const b = await blob(), f = b && new File([b], "everest-colours.jpg", {type: "image/jpeg"}), text = "جرّبت ألوان جوتن على أوضتي:\n" + colTxt(layers.map(l => l.c.c));
+    if (!src) return; const b = await blob(), f = b && new File([b], "everest-colours.jpg", {type: "image/jpeg"}), text = "جرّبت ألوان جوتن على أوضتي:\n" + layTxt();
     try { if (f && navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], text}); track("studio_share", {}); return } } catch (e) { if (e && e.name === "AbortError") return }
     $("#stSave").click(); toast("الصورة اتحفظت – ابعتها من المعرض");
   };
-  const updWa = () => { $("#stVizWa").href = wa("مرحباً، جرّبت الألوان دي في استوديو الألوان وعايز أستفسر عنها:\n" + colTxt(layers.map(l => l.c.c))) };
-  $("#stVizWa").addEventListener("click", () => { track("generate_lead", {lead_type: "colour_studio"}); logEvent("colour_combo", {details: "من استوديو الألوان (تجربة على صورة):\n" + colTxt(layers.map(l => l.c.c))}) });
-  $("#stVizOrder").onclick = () => openBuy(layers.map(l => l.c.c));
+  const updWa = () => { $("#stVizWa").href = wa("مرحباً، جرّبت الألوان دي في استوديو الألوان وعايز أستفسر عنها:\n" + layTxt()) };
+  $("#stVizWa").addEventListener("click", () => { track("generate_lead", {lead_type: "colour_studio"}); logEvent("colour_combo", {details: "من استوديو الألوان (تجربة على صورة):\n" + layTxt()}) });
+  /* الطلب للحيطان والسقف بس – لون الأثاث للتخيّل */
+  $("#stVizOrder").onclick = () => { const l = actual().filter(l => l.k !== "furn"); l.length ? openBuy([...new Set(l.map(x => x.c.c))]) : toast("لوّن حيطة أو سقف الأول") };
   if (!TP.length) $("#stVizOrder").hidden = true;
 
   /* أي صورة: JPG / PNG / WebP / AVIF / HEIC (آيفون) – والكاميرا مباشرة. الاتجاه بيتظبط من بيانات الكاميرا */
@@ -580,10 +651,24 @@ const V = (() => {
   /* التشطيب: مطفي / حريري / لامع */
   const fs = $("#stFin"); if (fs) fs.onclick = e => { const b = e.target.closest("[data-f]"); if (!b) return; fin = b.dataset.f; $$("[data-f]", fs).forEach(x => x.classList.toggle("on", x === b)); draw() };
   $("#stFile2").onchange = e => { fromFile(e.target.files[0]); e.target.value = "" };
-  $("#stDemo").onclick = () => { load(demoRoom()); const k = fill(Math.round(W * .52), Math.round(H * .1)); if (k) draw(); track("studio_demo", {}) };
+  /* الأوضة النموذجية: 3D – ولو الجهاز ما يقدرش، الرسمة القديمة */
+  const paintId = (n, k) => { const v = demo.names[n]; for (let i = 0; i < N; i++) if (ids[i] === v) { own[i] = k; seg[i] = v } };
+  $("#stDemo").onclick = async () => {
+    track("studio_demo", {}); $("#stEmpty").classList.add("busy");
+    try { const m = await import(new URL("assets/room3d.js?v=2", document.baseURI)); const d = await m.shot("assets/room3d.bin?v=1", 1500, 1000), r = d && d.at(d.turn[1]); if (!r) throw 0; demo = d; demoYaw = d.turn[1]; layers = preset(layers[0].c); act = 0; load(r.canvas, r.map); paintId("back", 1); draw(); renderLayers(); hint("اختار «الأثاث» أو «السقف» ودوس عليه في الصورة") }
+    catch (e) { demo = null; load(demoRoom()); if (fill(Math.round(W * .52), Math.round(H * .1))) draw() }
+    $("#stEmpty").classList.remove("busy");
+  };
+  $("#stTurn").addEventListener("click", e => {
+    const b = e.target.closest("[data-turn]"); if (!b || !demo) return; const y = Math.max(demo.turn[0], Math.min(demo.turn[2], demoYaw + +b.dataset.turn * .2)); if (Math.abs(y - demoYaw) < .01) return hint("دي آخر زاوية من الناحية دي");
+    /* كل قطعة بتاخد اللون اللي كان على أغلبها */
+    const tot = {}; for (let i = 0; i < N; i++) { const t = tot[ids[i]] || (tot[ids[i]] = new Uint32Array(MAXL + 1)); t[own[i]]++ }
+    const r = demo.at(y); if (!r) return; demoYaw = y; const to = {}; for (const k in tot) to[k] = tot[k].indexOf(Math.max(...tot[k]));
+    if (cmp) setCompare(false); load(r.canvas, r.map); for (let i = 0; i < N; i++) { own[i] = ids[i] ? to[ids[i]] || 0 : 0; seg[i] = ids[i] } draw();
+  });
   $("#stTools").classList.add("off");
   void dirty;
-  return {setColour, layers: () => layers, act: () => act, setAct: j => { act = j }};
+  return {setColour, layers: () => layers, act: () => act, nameOf, setAct: j => { act = j }, max: MAXL};
 })();
 
 /* أوضة نموذجية مرسومة (للتجربة من غير صورة) */
@@ -611,12 +696,14 @@ function demoRoom() {
 
 function renderLayers() {
   const L = V.layers(), a = V.act();
-  $("#stLayers").innerHTML = L.map((l, j) => `<button type="button" class="st-layer ${j === a ? "on" : ""}" data-l="${j}"><i style="background:${esc(l.c.h)}"></i><span>حيطة ${num(j + 1)}<small>${esc(l.c.n)} · ${esc(l.c.c)}</small></span>${L.length > 1 ? `<em data-ldel="${j}" title="شيل الحيطة دي" role="button">✕</em>` : ""}</button>`).join("");
-  $("#stAddLayer").hidden = L.length >= 5;
+  $("#stLayers").innerHTML = L.map((l, j) => `<button type="button" class="st-layer ${j === a ? "on" : ""}" data-l="${j}"><i style="background:${esc(l.c.h)}"></i><span>${V.nameOf(l)}<small>${esc(l.c.n)} · ${esc(l.c.c)}</small></span>${j > 2 ? `<em data-ldel="${j}" title="شيل الجزء ده" role="button">✕</em>` : ""}</button>`).join("");
+  $("#stAdd").hidden = L.length >= V.max;
 }
 function renderMini() {
   const L = V.layers(), a = V.act(), cc = L[a] ? L[a].c.c : "";
-  const list = [...new Set([cur.c, ...favs, ...harmonies(L[a] ? L[a].c : cur).flatMap(g => g[1].map(x => x.c))])].map(byCode).filter(Boolean).slice(0, 18);
+  /* السقف: الأبيض والفواتح الأول */
+  const lite = L[a] && L[a].k === "ceil" ? COLS.filter(c => LAB(c)[0] > 90).sort((x, y) => LAB(y)[0] - LAB(x)[0]).slice(0, 8).map(c => c.c) : [];
+  const list = [...new Set([cc, ...lite, cur.c, ...favs, ...harmonies(L[a] ? L[a].c : cur).flatMap(g => g[1].map(x => x.c))])].map(byCode).filter(Boolean).slice(0, 18);
   $("#stMini").innerHTML = list.map(c => `<button type="button" data-c="${esc(c.c)}" class="${c.c === cc ? "on" : ""}" title="${esc(c.n)} ${esc(c.c)}" style="background:${esc(c.h)}"></button>`).join("");
 }
 $("#stMini").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (b) V.setColour(byCode(b.dataset.c)) });

@@ -71,7 +71,7 @@
 .st-empty b{font-size:20px;display:block;margin-bottom:4px}
 .st-empty-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .st-canvas{position:relative;line-height:0;width:100%}
-.st-canvas canvas{width:100%;height:auto;display:block;touch-action:manipulation;cursor:crosshair}
+.st-canvas canvas{width:100%;height:auto;display:block;touch-action:pan-y pinch-zoom;cursor:crosshair}
 .st-canvas.paint canvas{touch-action:none}
 #stBefore{position:absolute;inset:0;pointer-events:none;display:none}
 .st-canvas.cmp #stBefore,.st-canvas.cmp .st-cmp-lbl{display:block}
@@ -81,6 +81,18 @@
 .st-hint{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.65);color:#fff;font-size:13px;line-height:1.6;padding:4px 10px;pointer-events:none;transition:opacity .3s}
 .st-hint.off{opacity:0}
 .st-busy::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.35);z-index:3}
+.st-ai{position:absolute;inset-inline:12px;bottom:12px;max-width:420px;margin-inline:auto;background:rgba(11,42,74,.92);color:#fff;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.6;text-align:center;z-index:4}
+.st-ai:not(:has(button)){pointer-events:none}
+.st-ai[hidden],.st-turn[hidden]{display:none}
+.st-ai b{font-weight:600;display:block}
+.st-ai i{display:block;height:6px;border-radius:6px;background:rgba(255,255,255,.25);margin-top:6px;overflow:hidden}
+.st-ai u{display:block;height:100%;background:#feb206;border-radius:6px;transition:width .3s}
+.st-ai.ok{background:rgba(16,110,60,.94)}
+.st-ai button{color:#fff;font-weight:600;font-size:14px;padding:4px}
+.st-turn{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(11,42,74,.85);color:#fff;border-radius:999px;padding:4px;font-size:13px;line-height:1.5;z-index:3}
+.st-turn button{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:20px;line-height:1}
+.st-canvas.cmp .st-turn{bottom:48px}
+#stAdd .st-link+.st-link{margin-inline-start:12px}
 .st-tools{display:flex;flex-direction:column;gap:12px;border:1px solid var(--line);padding:16px;background:#fff;position:sticky;top:calc(var(--st-top,0px) + 60px)}
 .st-seg{display:flex;border:1px solid var(--line)}
 .st-seg button{flex:1;padding:9px 6px;font-size:14px;font-weight:600}
@@ -191,6 +203,26 @@
 /* صوّر دلوقتي + التشطيب */
 .st-tipline{font-size:13px;color:var(--muted);margin-top:8px}
 .st-empty.busy{opacity:.6;pointer-events:none}
-.st-empty.busy::after{content:";display:block;width:28px;height:28px;margin:14px auto 0;border:3px solid #e8eef8;border-top-color:var(--e-blue,#003087);border-radius:50%;animation:fxSpin .7s linear infinite}
+.st-empty.busy::after{content:"";display:block;width:28px;height:28px;margin:14px auto 0;border:3px solid #e8eef8;border-top-color:var(--e-blue,#003087);border-radius:50%;animation:fxSpin .7s linear infinite}
 .st-fin button{font-size:13px}
 @media (min-width:900px) and (hover:hover){.st-empty-btns .st-cam{display:none}}
+
+/* الموبايل: الصورة بتفضل ظاهرة وانت بتختار اللون، والحالة وزرار اللف تحتها مش فوقها */
+@media (max-width:640px){
+  .st-ai,.st-turn{position:static;transform:none;margin:8px auto 0;max-width:none}
+  .st-turn{width:max-content;padding:2px}
+  .st-canvas.cmp .st-turn{display:none}
+  .st-canvas.cmp::after{bottom:auto;height:var(--pic-h,100%)}
+  #stSplit{bottom:auto;top:calc(var(--pic-h,100%) - 34px)}
+  .st-hint{font-size:12px;max-width:calc(100% - 20px)}
+  .st-stage.has{min-height:0;background:var(--bg,#fff);padding-bottom:8px}
+  .st-stage.has.wide{position:sticky;top:calc(var(--st-top,0px) + 52px);z-index:6}
+}
+
+/* الوضع الليلي: لوحة الأدوات والكروت */
+html.dark :is(.st-tools,.st-mbox,.pj-room,.st-pal,.st-emptybox){background:#13243c;color:#dbe4f0;border-color:#2a4468}
+html.dark .st-tools button.st-link,html.dark .st-tools .st-link{background:none;color:#e6b955}
+html.dark .st-range{color:#9aabc2}html.dark .st-range input{accent-color:#e6b955}
+html.dark .st-layer.on,html.dark .st-layer.on small{color:#14233a}
+html.dark .st-order{background:#e6b955;color:#14233a}
+html.dark .st-mini button.on{outline-color:#e6b955}
