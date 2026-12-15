@@ -18,7 +18,7 @@ if (EN) {
   const H = document.documentElement; H.lang = "en"; H.dir = "ltr"; H.classList.add("lang-en", "i18n-wait");
   const unhide = () => H.classList.remove("i18n-wait"); setTimeout(unhide, 4000);
   try {
-    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=10"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=11"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
     window.everestI18n.start();
   } catch (e) { console.warn("English:", e) }
   requestAnimationFrame(unhide);
@@ -1038,7 +1038,7 @@ if ($("#pkgs")) {
 /* ---------- أعمالنا: معرض بالأماكن + قبل وبعد + الألوان والمنتجات المستخدمة + «اعمل زيّه» ---------- */
 if ($("#proj")) {
   const okU = u => /^https:\/\/[^\s"'<>]+$/.test(String(u || ""));
-  const ROOMS = {living: "صالة وريسبشن", bedroom: "أوض نوم", kids: "أوض أطفال", kitchen: "مطابخ وحمامات", office: "مكاتب", exterior: "واجهات", commercial: "محلات وتجاري"};
+  const ROOMS = {living: "صالة وريسبشن", bedroom: "أوض نوم", kids: "أوض أطفال", kitchen: "مطابخ وحمامات", office: "مكاتب", exterior: "واجهات", apartment: "شقق كاملة", deco: "تأثيرات ديكورية", commercial: "محلات وتجاري"};
   const PR = [["2029685","شقة سكنية فاخرة","المعادي","سكني","living"],["6538933","غرفة معيشة عصرية","التجمع","سكني","living"],["36284862","واجهة مبنى تجاري","مدينة نصر","تجاري","exterior"],["7746462","غرفة نوم أنيقة","الزمالك","سكني","bedroom"],["34909557","صالة عرض","الشيخ زايد","تجاري","commercial"],["38800602","استوديو حديث","المعادي","سكني","living"]];
   /* لو فيه صور حقيقية مرفوعة من اللوحة (settings.projects) بتظهر هي بس، غير كده صور توضيحية */
   const codesOf = s => [...new Set(String(s || "").split(/[\s,،]+/).map(c => c.trim()).filter(c => /^[0-9A-Za-z-]{2,8}$/.test(c)))].slice(0, 8);
@@ -1182,6 +1182,7 @@ if ($("#revList")) {
 
 /* ---------- تقييمات العملاء (للمتجر وللشركاء) – بتظهر على طول، والأدمن بيحجب من اللوحة ---------- */
 const PUBP = SB && !preview ? SB.rpc("pros_public").catch(() => null) : Promise.resolve(null);
+if (window.EVEREST_STUDIO) { window.EVEREST_STUDIO.PUB = PUBP; document.dispatchEvent(new Event("everest-pub")) } /* صور شغل النقاشين لصفحة الأفكار */
 const rvCard = r => `<article class="rv"><span class="stars">${stars(r.stars || 5)}</span>${r.body ? `<p>“${esc(r.body)}”</p>` : ""}<footer><b>${esc(r.name)}</b><span>${r.verified ? '<i class="rv-ok">✓ اشترى من إفرست</i> · ' : ""}${esc(r.date || "")}</span></footer></article>`;
 /* نموذج التقييم: نجوم + تعليق (لازم يكون مسجّل) */
 function reviewForm(target, title, done) {
