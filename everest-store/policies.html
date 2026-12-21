@@ -25,6 +25,7 @@ p{margin:0 0 10px}ul{margin:0 0 10px;padding-inline-start:22px}
 .muted{color:var(--muted);font-size:14px}
 [hidden]{display:none!important}
 @media (max-width:520px){section{padding:18px 16px}}
+.dlv{width:100%;border-collapse:collapse;margin:4px 0 12px}.dlv th,.dlv td{border:1px solid var(--line);padding:8px 12px;text-align:start}.dlv th{background:#f4f5f8;font-weight:600}.dlv td:last-child{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -74,6 +75,18 @@ p{margin:0 0 10px}ul{margin:0 0 10px;padding-inline-start:22px}
 <section id="delivery">
 <h2>التوصيل</h2>
 <p data-legal="delivery" data-keep>نتفق معك على مكان التسليم وتكلفته وموعده ونؤكدها على واتساب قبل التنفيذ.</p>
+<h3>المناطق والرسوم</h3>
+<table class="dlv"><thead><tr><th>المنطقة</th><th>رسوم التوصيل</th></tr></thead><tbody id="dlvZones">
+<tr><td>المرج</td><td>150 ج.م</td></tr>
+<tr><td>مدينة نصر</td><td>350 ج.م</td></tr>
+<tr><td>التجمع</td><td>500 ج.م</td></tr>
+<tr><td>باقي مناطق القاهرة الكبرى</td><td>نتفق عليها على واتساب</td></tr>
+<tr><td>استلام من المحل في المرج</td><td>مجاناً</td></tr>
+</tbody></table>
+<p>رسوم منطقتك تظهر في السلة قبل تأكيد الطلب.</p>
+<h3>مدة التوصيل</h3>
+<p>عادةً خلال <b>2 إلى 3 أيام عمل</b> من تأكيد الطلب والدفع، ونؤكد معك الموعد على واتساب.</p>
+<p>الاستلام من المحل مجاني، من السبت إلى الخميس، من 9 صباحاً إلى 9 مساءً.</p>
 <p>لو تأخر التسليم عن الموعد المتفق عليه (أو عن 30 يوماً إن لم يُتفق على موعد)، فلك إلغاء الطلب خلال 14 يوماً من التأخير أو من الاستلام، أيهما أبعد، بعد إخطارنا. نرد المبلغ ونتحمل مصاريف الشحن والإرجاع.</p>
 <p>افحص العبوات عند الاستلام وأبلغنا فوراً بأي تلف ظاهر. عدم ملاحظته وقتها لا يُسقط حقك القانوني.</p>
 </section>
@@ -135,6 +148,9 @@ p{margin:0 0 10px}ul{margin:0 0 10px;padding-inline-start:22px}
   try {
     const r = await Supa(EVEREST_CONFIG).select("site_data", "select=value&key=eq.settings"), s = r && r[0] && r[0].value || {}, L = s.legal || {};
     document.querySelectorAll("[data-legal]").forEach(el => { const v = String(L[el.dataset.legal] || "").trim(); if (!v) return; el.textContent = v; if (!el.hasAttribute("data-keep")) el.parentElement.hidden = false });
+    const DZ = s.delivery && Array.isArray(s.delivery.zones) ? s.delivery.zones.filter(z => z && String(z.n || "").trim()) : [];
+    if (DZ.length) { const e = t => String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"}[c])), f = p => p === "" || p == null ? "نتفق عليها على واتساب" : +p > 0 ? Number(p).toLocaleString("en-US") + " ج.م" : "مجاناً";
+      document.getElementById("dlvZones").innerHTML = DZ.map(z => `<tr><td>${e(String(z.n).trim())}</td><td>${f(z.p)}</td></tr>`).join("") + `<tr><td>باقي مناطق القاهرة الكبرى</td><td>نتفق عليها على واتساب</td></tr>` + (s.delivery.pickup !== false ? `<tr><td>استلام من المحل في المرج</td><td>مجاناً</td></tr>` : ""); }
     if (s.ga4Id || s.fbPixelId) document.querySelector("[data-track]").hidden = false;
   } catch (e) {}
 })();
