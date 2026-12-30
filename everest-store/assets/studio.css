@@ -226,3 +226,20 @@ html.dark .st-range{color:#9aabc2}html.dark .st-range input{accent-color:#e6b955
 html.dark .st-layer.on,html.dark .st-layer.on small{color:#14233a}
 html.dark .st-order{background:#e6b955;color:#14233a}
 html.dark .st-mini button.on{outline-color:#e6b955}
+
+/* أسهل للعميل: شرح من ٣ خطوات، فلتر واحد ظاهر، ومن غير شرايط سحب */
+.st-how{display:flex;gap:8px;flex-wrap:wrap;list-style:none;padding:0;margin:0 0 14px}
+.st-how li{flex:1 1 150px;display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:12px;background:var(--soft,#f6f4ef);font-size:14px;font-weight:600}
+.st-how b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#0b2a4a;color:#fff;font-size:14px}
+#stFam,#stMood,#stRoom{flex-wrap:wrap;overflow:visible}
+.st-help{display:block;width:100%;margin:10px 0;padding:11px 14px;border:1.5px dashed #c9962e;border-radius:12px;background:#fdf8ec;color:#0b2a4a;font:inherit;font-weight:700;cursor:pointer}
+#stAsk .st-filter{display:block}
+#stAsk .st-filter>b{display:block;margin:8px 0 6px}
+html.dark .st-how li{background:#12233c}
+html.dark .st-help{background:#12233c;color:#f6dfa6}
+/* في صفحة الألوان: زرار المساعد أيقونة بس عشان مايغطيش الألوان */
+body[data-studio] .aib{width:48px;padding:0;justify-content:center}
+body[data-studio] .aib b{display:none}
+.st-vbtn{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 16px;border:0;border-radius:40px;background:#0b2a4a;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.st-vid{display:block;width:min(300px,100%);margin:0 auto 14px;border-radius:14px;box-shadow:0 8px 26px rgba(0,0,0,.25);background:#0b2a4a}
+.st-vid[hidden]{display:none}

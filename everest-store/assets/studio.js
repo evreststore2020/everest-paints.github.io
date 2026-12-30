@@ -836,3 +836,10 @@ $("#stProj").addEventListener("click", e => {
 }
 }
 })();
+
+/* «مش عارف تختار؟» بيفتح سؤالين: الإحساس والأوضة */
+{ const b = document.getElementById("stHelp"), a = document.getElementById("stAsk");
+  if (b && a) b.addEventListener("click", () => { a.hidden = !a.hidden; b.setAttribute("aria-expanded", String(!a.hidden)); b.textContent = a.hidden ? "✨ مش عارف تختار؟ ساعدني" : "✕ اقفل المساعدة" }) }
+/* فيديو قصير بيشرح الطريقة: مابيتحمّلش غير لما العميل يدوس عليه */
+{ const b = document.getElementById("stVidBtn"), v = document.getElementById("stVid");
+  if (b && v) b.addEventListener("click", () => { v.hidden = !v.hidden; b.setAttribute("aria-expanded", String(!v.hidden)); b.textContent = v.hidden ? "▶ شوف الطريقة في ١٥ ثانية" : "✕ اقفل الفيديو"; if (v.hidden) v.pause(); else v.play().catch(() => {}) }) }
