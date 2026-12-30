@@ -777,6 +777,81 @@ document.addEventListener("click", e => {
   }
   if (e.target.closest("[data-add]")) { if (OOS(p)) notifyMe(p); else addSel(p) }
 });
+/* ---------- «عايز تدهن إيه؟» – مساعد اختيار بسيط للعميل العادي ---------- */
+if ($("#guide")) {
+  const t = (ar, en) => EN ? en : ar, box = $("#gdFlow"), doors = $("#gdDoors");
+  const Q = (ar, en, key, opts) => ({q: t(ar, en), key, opts});
+  const O = (v, ar, en, sub, subEn) => ({v, l: t(ar, en), s: sub ? t(sub, subEn) : ""});
+  const size = [O(30, "أوضة صغيرة", "Small room", "حوالي ٣×٣ متر", "about 3×3 m"), O(40, "أوضة متوسطة", "Medium room", "حوالي ٤×٤ متر", "about 4×4 m"), O(52, "صالة كبيرة", "Large living room", "حوالي ٤×٦ متر", "about 4×6 m"), O(280, "شقة كاملة", "Whole flat", "حوالي ١٠٠ متر", "about 100 m²")];
+  const FLOWS = {
+    in: [
+      Q("هتدهن إيه جوه البيت؟", "What are you painting?", "place", [O("room", "أوضة نوم أو صالة", "Bedroom or living room"), O("kids", "أوضة أطفال", "Kids room", "بتتمسح بسهولة", "easy to wipe"), O("wet", "مطبخ أو حمام", "Kitchen or bathroom", "بخار وبقع", "steam and stains"), O("ceil", "السقف", "Ceiling")]),
+      Q("عايز الحيطة شكلها إيه؟", "How should the wall look?", "look", [O("matt", "مطفية", "Matt", "من غير لمعة، وبتداري العيوب", "no shine, hides flaws"), O("silk", "فيها لمعة خفيفة", "Soft sheen", "أسهل في المسح", "easier to clean")]),
+      Q("المكان مساحته قد إيه؟", "How big is it?", "area", size)],
+    out: [
+      Q("عايز الواجهة ملمسها إيه؟", "What texture?", "look", [O("smooth", "ناعمة", "Smooth"), O("tex", "محببة (خشنة)", "Textured", "بتداري الشروخ البسيطة", "hides fine cracks")]),
+      Q("مساحة الواجهة أو السور قد إيه؟", "How big is the wall?", "area", [O(50, "صغيرة", "Small", "حوالي ٥٠ م²", "about 50 m²"), O(100, "متوسطة", "Medium", "حوالي ١٠٠ م²", "about 100 m²"), O(200, "كبيرة", "Large", "حوالي ٢٠٠ م²", "about 200 m²")])],
+    deco: [
+      Q("أنهي شكل عاجبك؟", "Which look do you like?", "look", [O("ld-velvet", "قطيفة", "Velvet", "ملمس مخملي ناعم", "soft velvet touch"), O("ld-pearl", "لؤلؤي", "Pearl", "لمعة هادية", "gentle shimmer"), O("ld-suede", "شامواه", "Suede", "مطفي مصقول", "brushed matt"), O("ld-stucco", "رخام قديم", "Antique marble", "ستوكو", "stucco"), O("ld-romano", "حجر روماني", "Roman stone", "ببريق خفيف", "with sparkle"), O("ld-metallic-sand", "معدني رملي", "Metallic sand", "ملمس رملي لامع", "sandy metallic")]),
+      Q("مساحة الحيطة المميزة قد إيه؟", "Feature wall size?", "area", [O(10, "حيطة صغيرة", "Small wall", "حوالي ١٠ م²", "about 10 m²"), O(15, "حيطة متوسطة", "Medium wall", "حوالي ١٥ م²", "about 15 m²"), O(25, "حيطة كبيرة", "Large wall", "حوالي ٢٥ م²", "about 25 m²")])],
+    wood: [
+      Q("هتدهن إيه؟", "What are you painting?", "what", [O("wi", "خشب جوه البيت", "Indoor wood", "باب، دولاب", "doors, cupboards"), O("wo", "خشب بره", "Outdoor wood", "بيشوف شمس ومطر", "sun and rain"), O("metal", "حديد", "Metal", "باب، شباك، سور", "gates, windows, fences")])]
+  };
+  /* ترشيحات المحل: [الأفضل، الأوفر] */
+  const PICK = {
+    "room-matt": ["wonderwall-lux", "durosan-matt"], "room-silk": ["wonderwall-life", "durosan-silk"],
+    "kids-matt": ["myhome-rich-matt", "durosan-enamel-matt"], "kids-silk": ["wonderwall-life", "myhome-smooth-silk"],
+    "wet-matt": ["fenomastic-enamel-matt", "durosan-enamel-matt"], "wet-silk": ["fenomastic-enamel-semigloss", "durosan-action-semigloss"],
+    "ceil-matt": ["julifix-white", "durosan-action-pro"], "ceil-silk": ["julifix-white", "durosan-action-pro"],
+    smooth: ["js-eterna", "easycoat-plus-matt"], tex: ["js-tex-medium", "easycoat-medium-tex"],
+    wi: ["woodshield-varnish-int", "woodshield-stain-int"], wo: ["woodshield-varnish-ext", "woodshield-stain-ext"], metal: ["fenomastic-enamel-gloss", "durosan-enamel-gloss"]
+  };
+  if (EN) {
+    $("#guide .title").textContent = "What are you painting?";
+    const D = {in: ["Inside the house", "Rooms, kitchen, ceiling"], out: ["Facade or fence", "Sun and rain exposure"], deco: ["A feature wall", "Velvet, pearl, marble"], wood: ["Wood or metal", "Doors, windows, gates"]};
+    for (const [k, v] of Object.entries(D)) { const d = $(`#guide [data-gd="${k}"]`); d.querySelector("b").textContent = v[0]; d.querySelector("small").textContent = v[1] }
+    $("#guide .gd-help").innerHTML = "🤔 Not sure? <b>Ask the assistant</b>";
+  }
+  let flow = null, step = 0, ans = {};
+  /* رسمة صغيرة لكل اختيار علشان العميل يفهم من غير ما يقرا كتير */
+  const em = e => `<i class="gd-ic">${e}</i>`, ball = c => `<i class="gd-ic gd-ball ${c}"></i>`, sq = n => `<i class="gd-ic"><i class="gd-sq" style="width:${n}px;height:${n}px"></i></i>`;
+  const ART = {room: em("🛏️"), kids: em("🧸"), wet: em("🍳"), ceil: em("💡"), matt: ball("matt"), silk: ball("silk"), smooth: ball("smooth"), tex: ball("tex"),
+    "ld-velvet": ball("velvet"), "ld-pearl": ball("pearl"), "ld-suede": ball("suede"), "ld-stucco": ball("stucco"), "ld-romano": ball("romano"), "ld-metallic-sand": ball("sand"),
+    wi: em("🚪"), wo: em("🌳"), metal: em("⛓️"), 10: sq(18), 15: sq(26), 25: sq(34), 30: sq(20), 40: sq(26), 52: sq(34), 280: em("🏠"), 50: sq(20), 100: sq(28), 200: sq(36)};
+  const show = () => {
+    doors.hidden = !!flow; box.hidden = !flow; if (!flow) return;
+    const F = FLOWS[flow], back = `<button type="button" class="gd-back" data-gback>→ ${t("رجوع", "Back")}</button>`;
+    if (step < F.length) {
+      const q = F[step];
+      box.innerHTML = `${back}<div class="gd-bar"><i style="width:${(step + 1) / (F.length + 1) * 100}%"></i></div><div class="gd-step">${t("سؤال", "Question")} ${num(step + 1)} ${t("من", "of")} ${num(F.length)}</div><h3>${q.q}</h3><div class="gd-opts">${q.opts.map(o => `<button type="button" data-gv="${o.v}">${ART[o.v] || ""}<b>${o.l}</b>${o.s ? `<small>${o.s}</small>` : ""}</button>`).join("")}</div>`;
+      return;
+    }
+    const ids = flow === "deco" ? [ans.look] : PICK[flow === "in" ? ans.place + "-" + ans.look : flow === "out" ? ans.look : ans.what];
+    const items = ids.map(byId).filter(p => p && p.active !== false), area = +ans.area || 0, coats = 2;
+    const need = p => {
+      if (!area || !(p.cov > 0)) return "";
+      const q = Math.ceil(area * coats / p.cov * 1.05), plan = packPlan(p, q); if (!plan) return "";
+      const cost = PLOCK() ? null : planCost(plan);
+      return `<div class="gd-need">${t("تحتاج حوالي", "You need about")}: <b>${planTxt(plan)}</b>${cost != null ? ` · <b>${fmt(cost)}</b>` : ""}</div>`;
+    };
+    const picked = F.map(q => (q.opts.find(o => String(o.v) === String(ans[q.key])) || {}).l).filter(Boolean);
+    box.innerHTML = `${back}<div class="gd-bar"><i style="width:100%"></i></div><div class="gd-picked">${picked.map(x => `<span>${x}</span>`).join("")}</div><h3>${items.length > 1 ? t("ده اللي ينفعك", "What suits you") : t("ده اختيارك", "Your choice")}</h3>
+      <div class="gd-res">${items.map((p, i) => `<div class="gd-item">${items.length > 1 && flow !== "wood" ? `<span class="gd-tag">${i ? t("الأوفر", "Budget") : t("الأفضل", "Best")}</span>` : ""}${cardHTML(p)}${need(p)}</div>`).join("")}</div>
+      <p class="gd-note">${ans.what === "metal" ? t("الحديد محتاج وش برايمر (ألكيد) قبل الإنامل. ", "Metal needs a coat of alkyd primer before the enamel. ") : ""}${area ? t("الكمية تقريبية على وشين، وممكن تزيد حسب حالة الحيطة والتأسيس. ", "Rough amount for two coats; it can change with the wall condition and primer. ") : ""}<a href="${wa(t("محتاج مساعدة أختار الدهان المناسب", "I need help choosing paint"))}" target="_blank" rel="noopener">${t("مش متأكد؟ كلّمنا واتساب", "Not sure? WhatsApp us")}</a></p>
+      ${flow !== "wood" ? `<a class="gd-next" href="${BASE}studio.html">🎨 ${t("جرّب اللون على صورة أوضتك", "Try the colour on your own photo")}</a>` : ""}
+      <button type="button" class="gd-again" data-gagain>${t("ابدأ من الأول", "Start again")}</button>`;
+  };
+  $("#guide").addEventListener("click", e => {
+    const d = e.target.closest("[data-gd]"), v = e.target.closest("[data-gv]");
+    if (d) { flow = d.dataset.gd; step = 0; ans = {} }
+    else if (v) { ans[FLOWS[flow][step].key] = v.dataset.gv; step++ }
+    else if (e.target.closest("[data-gback]")) { if (step) step--; else flow = null }
+    else if (e.target.closest("[data-gagain]")) { flow = null }
+    else return;
+    show(); $("#guide").scrollIntoView({behavior: "smooth", block: "start"});
+  });
+}
+
 if ($("#bestSlider")) {
   const best = [...P.filter(p => p.best), ...P.filter(p => !p.best && SRC(p))].slice(0, 8);
   const sl = $("#bestSlider"); sl.innerHTML = best.map(cardHTML).join("");
