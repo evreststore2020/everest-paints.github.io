@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;400;600&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 <link rel="stylesheet" href="assets/style.css">
-<link rel="stylesheet" href="assets/studio.css?v=2">
+<link rel="stylesheet" href="assets/studio.css?v=3">
 </head>
 <body class="inner" data-studio="1">
 <header class="main" id="siteHeader">
@@ -67,10 +67,16 @@
   <div class="st-pane on" data-pane="pick">
     <div class="st-pick">
       <div class="st-browse">
+        <ol class="st-how"><li><b>١</b>دوس على اللون اللي عاجبك</li><li><b>٢</b>جرّبه على صورة أوضتك</li><li><b>٣</b>اطلب عيّنة أو أضف للسلة</li></ol>
+        <button type="button" class="st-vbtn" id="stVidBtn" aria-controls="stVid" aria-expanded="false">▶ شوف الطريقة في ١٥ ثانية</button>
+        <video class="st-vid" id="stVid" playsinline muted controls loop preload="none" hidden poster="assets/how-colours.jpg" src="assets/how-colours.mp4"></video>
         <input id="stQ" class="st-q" type="search" placeholder="ابحث بالكود أو الاسم… مثال: 1024 أو ساند" autocomplete="off">
         <div class="st-chips" id="stFam" aria-label="عائلة اللون"></div>
-        <div class="st-filter"><b>الإحساس</b><div class="st-chips sm" id="stMood"></div></div>
-        <div class="st-filter"><b>المكان</b><div class="st-chips sm" id="stRoom"></div></div>
+        <button type="button" class="st-help" id="stHelp" aria-expanded="false" aria-controls="stAsk">✨ مش عارف تختار؟ ساعدني</button>
+        <div id="stAsk" hidden>
+        <div class="st-filter"><b>عايزها إيه؟</b><div class="st-chips sm" id="stMood"></div></div>
+        <div class="st-filter"><b>لأنهي أوضة؟</b><div class="st-chips sm" id="stRoom"></div></div>
+        </div>
         <div class="st-count muted" id="stCount"></div>
         <div class="st-grid" id="stGrid"></div>
         <div class="center"><button class="btn btn-sm st-more" id="stMore" hidden>ألوان أكتر</button></div>
@@ -209,6 +215,6 @@
 <script src="assets/config.js"></script>
 <script src="assets/supa.js"></script>
 <script src="assets/app.js"></script>
-<script src="assets/studio.js?v=2"></script>
+<script src="assets/studio.js?v=3"></script>
 </body>
 </html>
