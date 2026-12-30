@@ -18,7 +18,7 @@ if (EN) {
   const H = document.documentElement; H.lang = "en"; H.dir = "ltr"; H.classList.add("lang-en", "i18n-wait");
   const unhide = () => H.classList.remove("i18n-wait"); setTimeout(unhide, 4000);
   try {
-    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=15"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=16"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
     window.everestI18n.start();
   } catch (e) { console.warn("English:", e) }
   requestAnimationFrame(unhide);
@@ -1296,7 +1296,7 @@ if ($("#videos")) {
 
 /* ---------- آراء العملاء + تقييم جوجل ---------- */
 const stars = r => "★★★★★".slice(0, Math.round(r)) + "☆☆☆☆☆".slice(0, 5 - Math.round(r));
-const reviewLink = (String(S.googleReviewUrl || "").match(/https:\/\/[^\s"<>]+/) || [])[0] || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("إفرست للدهانات المرج");
+const reviewLink = (String(S.googleReviewUrl || "").match(/https:\/\/[^\s"<>]+/) || [])[0] || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("592C+QQ El Marg, Cairo");
 if (S.googleRating && $("#heroRating")) { $("#heroRating").hidden = false; $("#heroRating").innerHTML = `<span class="stars">${stars(S.googleRating)}</span> <b>${num(S.googleRating)}</b> على جوجل${S.googleReviewCount ? ` من ${num(S.googleReviewCount)} تقييم` : ""}` }
 if ($("#revList")) {
   $("#revBtn").href = reviewLink;
@@ -1603,7 +1603,7 @@ window.everestAskPro = p => {
     <h3>📲 اطلب ${esc(p.name)} عن طريق إفرست</h3><p class="muted">ابعت تفاصيل الشغل، وإحنا هنتواصل معاك ومعاه ونرتّب المعاينة.</p>
     <input name="name" required maxlength="80" placeholder="اسمك" value="${esc(me.name || "")}">
     <input name="phone" type="tel" dir="ltr" inputmode="tel" required pattern="[0-9+ ]{10,15}" placeholder="01xxxxxxxxx" value="${esc(me.phone || "")}">
-    <input name="area" maxlength="120" placeholder="المنطقة (مثال: المرج، عين شمس…)">
+    <input name="area" maxlength="120" placeholder="المنطقة (مثال: عين شمس، مدينة نصر…)">
     <select name="job" required><option value="">نوع الشغل</option><option>دهان شقة كاملة</option><option>دهان أوضة أو أكتر</option><option>واجهة / خارجي</option><option>تأثيرات ديكورية</option><option>ورق حائط</option><option>عزل</option><option>شغل تاني</option></select>
     <textarea name="msg" rows="3" maxlength="600" placeholder="تفاصيل: المساحة، الحالة، الميعاد المناسب…"></textarea>
     ${SB && !preview ? photoPickHTML("apPh") : ""}
@@ -1793,7 +1793,7 @@ if (PD && $(".pd") && !$("#pdx")) {
   const ft = document.querySelector("footer.site .wrap");
   /* شارك المتجر: اسم الموقع + QR + مشاركة */
   if (ft && !document.querySelector(".share-store")) {
-    const SU = "https://everest-paints.com/", SM = "إفرست للدهانات والديكور – وكيل جوتن المعتمد بالمرج 🎨\nكل منتجات جوتن بالأسعار واطلب أونلاين:\n" + SU;
+    const SU = "https://everest-paints.com/", SM = "إفرست للدهانات والديكور – وكيل جوتن المعتمد بالقاهرة 🎨\nكل منتجات جوتن بالأسعار واطلب أونلاين:\n" + SU;
     ft.insertAdjacentHTML("beforeend", `<div class="share-store">
       <img class="ss-qr" src="${BASE}assets/qr-store.png" width="132" height="132" alt="QR موقع إفرست everest-paints.com" loading="lazy">
       <div class="ss-txt">
@@ -1965,7 +1965,7 @@ if (SB && !preview) SB.select("site_data", "select=value&key=eq.ticker").then(r 
       <form id="wForm" novalidate><div class="afields">
         <div class="field afile"><label>الصور <b class="req">*</b> <small>(لحد 10 صور)</small></label><label class="fpick"><input type="file" name="w" accept="image/jpeg,image/png,image/webp" multiple><span>📎 اختار صور</span></label></div>
         <div class="field"><label>اسم الشغلانة</label><input name="title" maxlength="80" placeholder="مثال: شقة 150 متر – فينوماستيك"></div>
-        <div class="field"><label>المنطقة</label><input name="area" maxlength="80" placeholder="مثال: المرج"></div></div>
+        <div class="field"><label>المنطقة</label><input name="area" maxlength="80" placeholder="مثال: عين شمس"></div></div>
         <p class="ahint">⚠️ خد موافقة صاحب المكان قبل ما تصوّر وترفع.</p>
         <p class="aerr" id="aErr" role="alert"></p><div class="aprog" id="aProg" hidden></div>
         <button class="btn btn-primary" type="submit" id="wGo">إرسال للمراجعة</button><button class="aout" type="button" id="wBack">رجوع</button></form>`;
@@ -2170,7 +2170,7 @@ if (SB && !preview) SB.select("site_data", "select=value&key=eq.ticker").then(r 
       const days = ["الأحد", "الإتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت"], dEN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
       const h = n => { n = +n; return EN ? `${n % 12 || 12} ${n < 12 ? "am" : "pm"}` : `${n % 12 || 12} ${n < 12 ? "الصبح" : n < 17 ? "الضهر" : "بالليل"}` };
       const off = S.closedDays != null ? [].concat(S.closedDays).map(d => EN ? dEN[d] : days[d]).filter(Boolean).join("، ") : "";
-      const map = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(S.plusCode ? S.plusCode + " " + (S.address || "") : (S.address || "إفرست للدهانات المرج"));
+      const map = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(S.plusCode ? S.plusCode + " " + (S.address || "") : (S.address || "إفرست للدهانات القاهرة"));
       say(`<b>📍 ${esc(S.address || "")}</b><p>🕘 ${T("كل يوم من", "Open daily")} ${h(S.openHour ?? 9)} ${T("لحد", "to")} ${h(S.closeHour ?? 21)}${off ? T(` – إجازة يوم ${off}`, ` – closed ${off}`) : ""}</p>` + row([link(map, T("🗺️ افتح الخريطة", "🗺️ Open map"), "", 1), S.phone ? link("tel:" + S.phone, `📞 ${esc(S.phoneDisplay || S.phone)}`) : "", waL()]), more);
     },
     track() { const a = document.createElement("a"); a.href = "#track"; a.hidden = true; document.body.appendChild(a); a.click(); a.remove(); say(T("فتحتلك صفحة التتبّع – اكتب رقم الطلب ورقم موبايلك.", "Opened order tracking – enter your order number and phone."), more) },
