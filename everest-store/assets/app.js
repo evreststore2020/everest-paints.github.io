@@ -18,7 +18,7 @@ if (EN) {
   const H = document.documentElement; H.lang = "en"; H.dir = "ltr"; H.classList.add("lang-en", "i18n-wait");
   const unhide = () => H.classList.remove("i18n-wait"); setTimeout(unhide, 4000);
   try {
-    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=11"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=12"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
     window.everestI18n.start();
   } catch (e) { console.warn("English:", e) }
   requestAnimationFrame(unhide);
@@ -445,6 +445,18 @@ if (!METHOD_NAME[PAYSTATE.method] && METHODS[0]) PAYSTATE.method = METHODS[0][0]
 /* التوصيل: سعر ثابت لكل منطقة من اللوحة (settings.delivery = {zones: [{n, p}], free, pickup}) – السيرفر بيحسبه بنفس الطريقة */
 const DLV = () => { const d = S.delivery; return d && Array.isArray(d.zones) && d.zones.some(z => z && z.n) ? d : null };
 let ZONE = store.get("everest-zone", "");
+/* منع البيانات العشوائية: حروف مفهومة، مش خبط على الكيبورد، ومش حرف متكرر */
+const KB_ROWS = [["ضصثقفغعهخحجد", 5], ["شسيبلاتنمكط", 5], ["ئءؤرلاىةوزظ", 5], ["qwertyuiop", 4], ["asdfghjkl", 4], ["zxcvbnm", 4]];
+const mashed = v => {
+  const s = String(v || "").toLowerCase();
+  if (/([^\d\s])\1\1\1/.test(s) || /([^\d\s]{2,3})\1\1/.test(s) || /[^\s\d]{19,}/.test(s)) return true;
+  return KB_ROWS.some(([row, n]) => [row, [...row].reverse().join("")].some(r => { for (let i = 0; i + n <= r.length; i++) if (s.includes(r.slice(i, i + n))) return true; return false }));
+};
+const words = v => (String(v || "").match(/[\u0621-\u064Aa-zA-Z]{2,}/g) || []);
+const okName = v => !mashed(v) && words(v).join("").length >= 3 && !/\d/.test(v);
+const okAddr = v => !mashed(v) && words(v).length >= 2 && words(v).join("").length >= 6;
+const AREAS = ["المرج", "المرج الجديدة", "عزبة النخل", "عين شمس", "المطرية", "السلام", "النهضة", "الخانكة", "العبور", "شبرا الخيمة", "شبرا", "الزيتون", "حدائق القبة", "مصر الجديدة", "النزهة", "مدينة نصر", "العباسية", "وسط البلد", "المقطم", "المعادي", "حلوان", "التجمع والقاهرة الجديدة", "الرحاب", "مدينتي", "الشروق", "بدر", "الجيزة", "الهرم وفيصل", "إمبابة", "6 أكتوبر", "الشيخ زايد", "قليوب", "القليوبية", "محافظة تانية"];
+const splitArea = v => { const s = String(v || ""), a = AREAS.find(x => s === x || s.startsWith(x + " – ")); return a ? [a, s.slice(a.length + 3)] : ["", s] };
 /* ميعاد التوصيل المفضّل: بيتكتب في تفاصيل الطلب (مفيش تغيير في قاعدة البيانات)
    الإعدادات اختيارية من settings.slots = {days: 7, from: 1, off: [5], periods: ["..."], off_msg} */
 const SLOTS = () => { const s = S.slots || {}; if (s.enabled === false) return null;
@@ -626,7 +638,11 @@ if ($("#items")) {
     { const o = T.L.find(l => l.p && OOS(l.p)); if (o) return toast(`${EN && o.p.en ? o.p.en : o.p.ar} خلصان حالياً – شيله من السلة الأول`) }
     const name = $("#oName").value.trim(), phone = $("#oPhone").value.trim(), addr = $("#oAddr").value.trim();
     if (!name || !phone) return toast("من فضلك اكتب الاسم ورقم الهاتف");
+    if (!okName(name)) { $("#oName").focus(); return toast("من فضلك اكتب اسمك الحقيقي بالحروف") }
+    const ph = phone.replace(/[\s()-]/g, "").replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632);
+    if (/(\d)\1{7}/.test(ph) || !(/^(\+?20)?0?1[0125]\d{8}$/.test(ph) || /^\+(?!20)\d{9,15}$/.test(ph))) { $("#oPhone").focus(); return toast("من فضلك اكتب رقم موبايل صحيح (مثال: 01012345678)") }
     const F = dlvFee(T), FEE = F && F.fee != null ? F.fee : 0;
+    if (!(F && F.pick) && !okAddr(addr)) { $("#oAddr").focus(); return toast("من فضلك اكتب عنوان واضح: المنطقة واسم الشارع ورقم العمارة") }
     if (F && F.none && !MT) { const z = $("#oZone"); if (z) { z.style.borderColor = "#b5179e"; z.focus() } return toast("من فضلك اختار منطقة التوصيل") }
     const dlvTxt = !F ? "" : F.pick ? "الاستلام: من المحل" : F.other ? "التوصيل: منطقة تانية – هيتأكد" : `التوصيل (${ZONE}): ${FEE ? fmt(FEE) : "مجاناً"}`;
     const no = orderNo(), method = PAYSTATE.method, due = dueNow(T);
@@ -1793,7 +1809,7 @@ if (SB && !preview) SB.select("site_data", "select=value&key=eq.ticker").then(r 
   const visitor = () => { const v = +store.get(VK, 0) || 0; return Date.now() - v < 7 * 864e5 };
   const first = n => String(n || "").trim().split(/\s+/)[0];
   const digits = s => String(s || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[\s\-()]/g, "");
-  const okPhone = p => /^(\+?20)?0?1[0125]\d{8}$/.test(p) || /^\+?\d{8,15}$/.test(p);
+  const okPhone = p => !/(\d)\1{7}/.test(p) && (/^(\+?20)?0?1[0125]\d{8}$/.test(p) || /^\+(?!20)\d{9,15}$/.test(p));
   if (cartB) cartB.insertAdjacentHTML("beforebegin", `<button class="acct-btn" id="acctBtn" type="button"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span class="lbl" id="acctLbl"></span><i class="acct-dot"></i></button>`);
   document.body.insertAdjacentHTML("beforeend", `<div class="amodal" id="aModal" hidden><div class="abox" role="dialog" aria-modal="true" aria-labelledby="aTitle"><button class="aclose" id="aClose" type="button" aria-label="إغلاق">✕</button><div id="aBody"></div></div></div>`);
   const btn = $("#acctBtn"), modal = $("#aModal");
@@ -1836,7 +1852,8 @@ if (SB && !preview) SB.select("site_data", "select=value&key=eq.ticker").then(r 
             <div class="field"><label>الاسم <b class="req">*</b></label><input name="name" maxlength="80" autocomplete="name" value="${esc(m.name || "")}"></div>
             <div class="field"><label>الإيميل <b class="req">*</b></label><input name="email" type="email" maxlength="120" dir="ltr" autocomplete="email" value="${esc(m.email || "")}"></div>
             <div class="field"><label>رقم الموبايل <b class="req">*</b></label><input name="phone" type="tel" maxlength="20" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" value="${esc(m.phone || "")}"></div>
-            <div class="field"><label>المنطقة / العنوان <b class="req">*</b></label><input name="area" maxlength="160" autocomplete="street-address" placeholder="مثال: المرج – شارع ..." value="${esc(m.area || "")}"></div>
+            <div class="field"><label>المنطقة <b class="req">*</b></label><select name="zone"><option value="">اختار منطقتك</option>${AREAS.map(a => `<option ${splitArea(m.area)[0] === a ? "selected" : ""}>${esc(a)}</option>`).join("")}</select></div>
+            <div class="field"><label>الشارع ورقم العمارة <b class="req">*</b></label><input name="street" maxlength="120" autocomplete="street-address" placeholder="مثال: 12 شارع مؤسسة الزكاة" value="${esc(splitArea(m.area)[1])}"></div>
           </div>
           ${CTYPES.map(t => xfHTML(t, m.type === t ? m : {})).join("")}
           <details class="aopt" ${edit && ((m.interests || []).length || m.source) ? "open" : ""}>
@@ -1912,12 +1929,13 @@ if (SB && !preview) SB.select("site_data", "select=value&key=eq.ticker").then(r 
     const F = e.target, f = new FormData(F), g = k => String(f.get(k) || "").trim(), err = t => { $("#aErr").textContent = t; return false };
     const type = g("type");
     if (type === "زائر") { store.set(VK, Date.now()); gated = false; document.documentElement.classList.remove("cust-gate"); close(); toast("أهلاً بيك 👀 تقدر تسجّل في أي وقت من زرار «تسجيل الدخول»"); track("visitor_enter", {}); return }
-    const name = g("name"), email = g("email").toLowerCase(), area = g("area"), phone = digits(g("phone"));
+    const name = g("name"), email = g("email").toLowerCase(), zone = g("zone"), street = g("street"), area = zone + " – " + street, phone = digits(g("phone"));
     if (!CTYPES.includes(type)) return err("من فضلك اختار إنت مين");
-    if (name.length < 2) return err("من فضلك اكتب اسمك");
+    if (!okName(name)) return err("من فضلك اكتب اسمك الحقيقي بالحروف");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return err("من فضلك اكتب إيميل صحيح");
     if (!okPhone(phone)) return err("من فضلك اكتب رقم موبايل صحيح (مثال: 01012345678)");
-    if (area.length < 3) return err("من فضلك اكتب المنطقة أو العنوان");
+    if (!AREAS.includes(zone)) return err("من فضلك اختار منطقتك");
+    if (!okAddr(street)) return err("من فضلك اكتب عنوان واضح: اسم الشارع ورقم العمارة (مثال: 12 شارع مؤسسة الزكاة)");
     /* الخانات الإضافية */
     const prevDocs = (ME && ME.type === type && ME.docs) || {}, X = {}, files = {};
     for (const [k, label, kind] of XF[type]) {
