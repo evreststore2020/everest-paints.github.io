@@ -31,7 +31,7 @@ const prog = () => {
   const max = Math.max(1, document.documentElement.scrollHeight - innerHeight), p = Math.min(1, Math.max(0, scrollY / max)), n = Math.round(p * 100);
   arc.style.strokeDashoffset = C * (1 - p);
   pct.textContent = (EN ? n : n.toLocaleString("ar-EG")) + (EN ? "%" : "٪");
-  ring.classList.toggle("on", scrollY > 120);
+  ring.classList.add("on"); /* دايرة التقدّم ظاهرة طول الوقت */
   ring.classList.toggle("done", n >= 99);
 };
 addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(prog) } }, {passive: true});
@@ -200,11 +200,12 @@ const TK = "everest-theme";
 const isDark = () => H.classList.contains("dark");
 const icons = $(".nav-icons");
 if (icons) {
-  /* زرارين: واحد في الشريط (الكمبيوتر) وواحد عائم على الشمال (الموبايل) – CSS بيظهر المناسب */
+  /* زرارين: واحد في الشريط (الكمبيوتر) وواحد جوه القايمة (الموبايل والتابلت) – CSS بيظهر المناسب */
   icons.insertAdjacentHTML("afterbegin", `<button type="button" class="fx-theme" data-noi18n></button>`);
-  document.body.insertAdjacentHTML("beforeend", `<button type="button" class="fx-theme fx-theme-f" data-noi18n></button>`);
+  const nv = $("#nav"), NB = `<button type="button" class="fx-theme lang-sw fx-theme-nav" data-noi18n></button>`, ln = nv && nv.querySelector(".lang-nav");
+  if (ln) ln.insertAdjacentHTML("afterend", NB); else if (nv) nv.insertAdjacentHTML("afterbegin", NB);
   const TB = $$(".fx-theme");
-  const paintT = () => { const d = isDark(), t = d ? (EN ? "Light mode" : "الوضع النهاري") : (EN ? "Dark mode" : "الوضع الليلي"); TB.forEach(tb => { tb.textContent = d ? "☀️" : "🌙"; tb.title = t; tb.setAttribute("aria-label", t) }) };
+  const paintT = () => { const d = isDark(), t = d ? (EN ? "Light mode" : "الوضع النهاري") : (EN ? "Dark mode" : "الوضع الليلي"); TB.forEach(tb => { tb.textContent = (d ? "☀️" : "🌙") + (tb.classList.contains("fx-theme-nav") ? " " + t : ""); tb.title = t; tb.setAttribute("aria-label", t) }) };
   paintT();
   TB.forEach(tb => tb.onclick = () => {
     const go = () => { H.classList.toggle("dark"); LS.set(TK, isDark() ? "dark" : "light"); paintT(); waves() };
@@ -288,26 +289,6 @@ window.everestConfetti = () => {
   };
   requestAnimationFrame(fr); chime();
 };
-/* ---------- الموبايل: زرار واحد صغير بيجمع الزراير العائمة (الليلي/الموسيقى/لفوق) ---------- */
-{
-  const mq = matchMedia("(max-width:760px)");
-  const dock = document.createElement("div"); dock.className = "fx-dock"; dock.setAttribute("data-noi18n", "");
-  dock.innerHTML = `<div class="fx-dock-m"></div><button type="button" class="fx-dock-t" aria-expanded="false" aria-label="${EN ? "More options" : "اختيارات أكتر"}" title="${EN ? "More" : "المزيد"}"><i></i><i></i><i></i></button>`;
-  const menu = dock.firstElementChild, tg = dock.lastElementChild;
-  const items = () => [".fx-theme-f", "#fxMusic", "#fxRing"].map(s => $(s)).filter(Boolean);
-  const close = () => { dock.classList.remove("open"); tg.setAttribute("aria-expanded", "false") };
-  const place = () => {
-    const L = items(); if (!L.length) { dock.remove(); return }
-    if (mq.matches) { if (!dock.isConnected) document.body.appendChild(dock); L.forEach(el => menu.appendChild(el)) }
-    else { L.forEach(el => document.body.appendChild(el)); close(); dock.remove() }
-  };
-  tg.onclick = e => { e.stopPropagation(); const o = !dock.classList.contains("open"); dock.classList.toggle("open", o); tg.setAttribute("aria-expanded", String(o)) };
-  menu.addEventListener("click", () => setTimeout(close, 350));
-  document.addEventListener("click", e => { if (!dock.contains(e.target)) close() });
-  addEventListener("keydown", e => { if (e.key === "Escape") close() });
-  (mq.addEventListener ? mq.addEventListener("change", place) : mq.addListener(place));
-  place(); setTimeout(place, 1200);
-}
 /* ---------- زرار المساعد على الموبايل: مكتوب عليه اسمه، وبيصغر لأيقونة بعد النزول ---------- */
 {
   const on = () => document.body.classList.toggle("aib-mini", scrollY > 500);
