@@ -1697,3 +1697,12 @@ html.dark .faq details a{color:#8fb4ff}html.dark .faq-q{background:#13243c;borde
 .hs-s.paint .hs-p{opacity:0;transition:clip-path 2.2s cubic-bezier(.65,0,.25,1),opacity 1.1s ease 2.3s}
 .hero .wrap>h1,.hero .wrap>p{text-shadow:0 1px 3px rgba(0,0,0,.55),0 2px 22px rgba(0,0,0,.5)}
 .hero h1 .fx-gold{text-shadow:none;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))}
+
+/* اللوجو الأصفر من أول لحظة في كل الصفحات (قبل ما السكربت يشتغل) */
+.brand-mark:not(.logo-new){width:auto;height:56px;aspect-ratio:480/275;background:url("everest-logo-h.png") center/contain no-repeat;box-shadow:none;border-radius:4px}
+.brand-mark:not(.logo-new)>*{visibility:hidden;width:0;height:0}
+@media (max-width:860px){.brand-mark:not(.logo-new){height:46px}}
+@media (max-width:700px){.brand-mark:not(.logo-new){height:40px}}
+@media (max-width:380px){.brand-mark:not(.logo-new){height:34px}}
+/* لوجو جوتن تحت «وكيل جوتن المعتمد» */
+.hero .hero-jotun{display:block;width:168px;max-width:46vw;height:auto;margin:14px auto 0;border-radius:4px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
