@@ -799,7 +799,7 @@ if ($("#guide")) {
   };
   /* ترشيحات المحل: [الأفضل، الأوفر] */
   const PICK = {
-    "room-matt": ["wonderwall-lux", "durosan-matt"], "room-silk": ["wonderwall-life", "durosan-silk"],
+    "room-matt": ["wonderwall-lux-copy", "durosan-matt"], "room-silk": ["wonderwall-life", "durosan-silk"],
     "kids-matt": ["myhome-rich-matt", "durosan-enamel-matt"], "kids-silk": ["wonderwall-life", "myhome-smooth-silk"],
     "wet-matt": ["fenomastic-enamel-matt", "durosan-enamel-matt"], "wet-silk": ["fenomastic-enamel-semigloss", "durosan-action-semigloss"],
     "ceil-matt": ["julifix-white", "durosan-action-pro"], "ceil-silk": ["julifix-white", "durosan-action-pro"],
@@ -827,7 +827,8 @@ if ($("#guide")) {
       return;
     }
     const ids = flow === "deco" ? [ans.look] : PICK[flow === "in" ? ans.place + "-" + ans.look : flow === "out" ? ans.look : ans.what];
-    const items = ids.map(byId).filter(p => p && p.active !== false), area = +ans.area || 0, coats = 2;
+    /* على قاعدة البيانات «مذهل راقي» اسمه wonderwall-lux-copy، وفي النسخة الاحتياطية wonderwall-lux */
+    const items = ids.map(id => byId(id) || byId(id.replace(/-copy$/, ""))).filter(p => p && p.active !== false), area = +ans.area || 0, coats = 2;
     const need = p => {
       if (!area || !(p.cov > 0)) return "";
       const q = Math.ceil(area * coats / p.cov * 1.05), plan = packPlan(p, q); if (!plan) return "";
