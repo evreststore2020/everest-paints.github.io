@@ -81,7 +81,7 @@ p{margin:0 0 10px}ul{margin:0 0 10px;padding-inline-start:22px}
 <tr><td>مدينة نصر</td><td>350 ج.م</td></tr>
 <tr><td>التجمع</td><td>500 ج.م</td></tr>
 <tr><td>باقي مناطق القاهرة الكبرى</td><td>نتفق عليها على واتساب</td></tr>
-<tr><td>استلام من المحل في المرج</td><td>مجاناً</td></tr>
+<tr><td>استلام من المحل في القاهرة</td><td>مجاناً</td></tr>
 </tbody></table>
 <p>رسوم منطقتك تظهر في السلة قبل تأكيد الطلب.</p>
 <h3>مدة التوصيل</h3>
@@ -150,7 +150,7 @@ p{margin:0 0 10px}ul{margin:0 0 10px;padding-inline-start:22px}
     document.querySelectorAll("[data-legal]").forEach(el => { const v = String(L[el.dataset.legal] || "").trim(); if (!v) return; el.textContent = v; if (!el.hasAttribute("data-keep")) el.parentElement.hidden = false });
     const DZ = s.delivery && Array.isArray(s.delivery.zones) ? s.delivery.zones.filter(z => z && String(z.n || "").trim()) : [];
     if (DZ.length) { const e = t => String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"}[c])), f = p => p === "" || p == null ? "نتفق عليها على واتساب" : +p > 0 ? Number(p).toLocaleString("en-US") + " ج.م" : "مجاناً";
-      document.getElementById("dlvZones").innerHTML = DZ.map(z => `<tr><td>${e(String(z.n).trim())}</td><td>${f(z.p)}</td></tr>`).join("") + `<tr><td>باقي مناطق القاهرة الكبرى</td><td>نتفق عليها على واتساب</td></tr>` + (s.delivery.pickup !== false ? `<tr><td>استلام من المحل في المرج</td><td>مجاناً</td></tr>` : ""); }
+      document.getElementById("dlvZones").innerHTML = DZ.map(z => `<tr><td>${e(String(z.n).trim())}</td><td>${f(z.p)}</td></tr>`).join("") + `<tr><td>باقي مناطق القاهرة الكبرى</td><td>نتفق عليها على واتساب</td></tr>` + (s.delivery.pickup !== false ? `<tr><td>استلام من المحل في القاهرة</td><td>مجاناً</td></tr>` : ""); }
     if (s.ga4Id || s.fbPixelId) document.querySelector("[data-track]").hidden = false;
   } catch (e) {}
 })();
