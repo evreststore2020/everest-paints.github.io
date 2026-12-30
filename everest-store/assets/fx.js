@@ -235,8 +235,9 @@ if (!document.body.classList.contains("inner")) { waves(); setTimeout(waves, 250
 /* ---------- [2] الهيرو: صور بتتبدّل والحيطة بتتدهن ---------- */
 const hero = $(".hero"), hbg = hero && $("img.bg", hero);
 if (hero && hbg) {
-  const px = (id, w) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
-  const W = innerWidth < 700 ? 760 : 1900;
+  // الصورة بتتقص على شكل الشاشة (طولية للموبايل) عشان ماتتمطش وتبقى باهتة
+  const tall = innerHeight > innerWidth, dpr = Math.min(2, window.devicePixelRatio || 1);
+  const px = (id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&fit=crop&` + (tall ? (dpr > 1.4 ? "w=1100&h=2200" : "w=750&h=1500") : "w=1920&h=1200");
   const SL = [
     {id: 6538933, c: "1140", h: "#cfc5b4", ar: "ساند", en: "Sand", room: ["الصالة", "Living room"]},
     {id: 7746462, c: "8469", h: "#8a8774", ar: "غرين ليف", en: "Green Leaf", room: ["أوضة النوم", "Bedroom"]},
@@ -244,8 +245,8 @@ if (hero && hbg) {
     {id: 36284862, c: "5180", h: "#526064", ar: "أوسلو", en: "Oslo", room: ["الواجهة", "Exterior"]}
   ];
   const box = document.createElement("div"); box.className = "hs"; box.setAttribute("aria-hidden", "true");
-  box.innerHTML = SL.map((s, i) => `<div class="hs-s${i ? "" : " on"}"><img ${i ? "data-src" : "src"}="${i ? px(s.id, W) : hbg.currentSrc || hbg.src}" alt=""><div class="hs-p" style="background:${s.h}"></div><span class="hs-roll"></span></div>`).join("");
-  hbg.replaceWith(box);
+  box.innerHTML = SL.map((s, i) => `<div class="hs-s${i ? "" : " on"}"><img ${i ? "data-src" : "src"}="${i ? px(s.id) : hbg.currentSrc || hbg.src}" alt=""><div class="hs-p" style="background:${s.h}"></div><span class="hs-roll"></span></div>`).join("");
+  (hbg.closest("picture") || hbg).replaceWith(box);
   hero.insertAdjacentHTML("beforeend", `<a class="hs-chip" id="hsChip" data-noi18n href="studio.html?c=1140"></a><div class="hs-dots" data-noi18n>${SL.map((s, i) => `<button type="button" aria-label="${i + 1}"${i ? "" : ' class="on"'}></button>`).join("")}</div>`);
   const S = $$(".hs-s", box), chip = $("#hsChip"), dots = $$(".hs-dots button", hero);
   let cur = 0, tm = null, started = false;
