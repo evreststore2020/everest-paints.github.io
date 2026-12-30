@@ -1712,3 +1712,8 @@ html.dark .faq details a{color:#8fb4ff}html.dark .faq-q{background:#13243c;borde
   nav.links .fx-theme-nav:hover{transform:none}
   body:has(#nav.open) .fx-ring{opacity:0;pointer-events:none;visibility:hidden}}
 @media (max-width:760px){html[dir=ltr] .fx-ring{left:auto;right:12px}}
+/* صور الواجهة أنصع: تعتيم أخف وألوان أقوى (التعتيم ورا الكلام بس) */
+.hero::after{background:radial-gradient(ellipse 100% 34% at 50% 54%,rgba(8,24,44,.56),rgba(8,24,44,0) 100%),linear-gradient(180deg,rgba(8,24,44,.12) 0%,rgba(8,24,44,0) 40%,rgba(8,24,44,.24) 100%)}
+.hs-s img,html.dark .hero .hs-s img,.hero img.bg{filter:saturate(1.3) brightness(1.06) contrast(1.05)}
+.hero h1,.hero p{text-shadow:0 2px 14px rgba(0,0,0,.6),0 1px 3px rgba(0,0,0,.5)}
+.hero h1 .fx-gold{text-shadow:none}

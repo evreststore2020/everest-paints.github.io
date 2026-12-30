@@ -240,15 +240,15 @@ if (hero && hbg) {
   const tall = innerHeight > innerWidth, dpr = Math.min(2, window.devicePixelRatio || 1);
   const px = (id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&fit=crop&` + (tall ? (dpr > 1.4 ? "w=1100&h=2200" : "w=750&h=1500") : "w=1920&h=1200");
   const SL = [
-    {id: 6538933, c: "1140", h: "#cfc5b4", ar: "ساند", en: "Sand", room: ["الصالة", "Living room"]},
-    {id: 7746462, c: "8469", h: "#8a8774", ar: "غرين ليف", en: "Green Leaf", room: ["أوضة النوم", "Bedroom"]},
-    {id: 2029685, c: "20118", h: "#9b6c5c", ar: "أمبر ريد", en: "Amber Red", room: ["الشقة", "Apartment"]},
-    {id: 36284862, c: "5180", h: "#526064", ar: "أوسلو", en: "Oslo", room: ["الواجهة", "Exterior"]}
+    {id: 38456401, c: "4498", h: "#9c8ba9", ar: "بربل كاندي", en: "Purple Candy", room: ["الواجهة", "Exterior"]},
+    {id: 7746979, c: "4395", h: "#2266a1", ar: "ويزاردز كيب", en: "Wizard's Cape", room: ["القعدة", "Lounge"]},
+    {id: 20604657, c: "1622", h: "#ebe9e2", ar: "رفلكشن", en: "Reflection", room: ["أوضة النوم", "Bedroom"]},
+    {id: 9089220, c: "10406", h: "#f3bf53", ar: "غولدن ليلي", en: "Golden Lily", room: ["الصالة", "Living room"]}
   ];
   const box = document.createElement("div"); box.className = "hs"; box.setAttribute("aria-hidden", "true");
   box.innerHTML = SL.map((s, i) => `<div class="hs-s${i ? "" : " on"}"><img ${i ? "data-src" : "src"}="${i ? px(s.id) : hbg.currentSrc || hbg.src}" alt=""><div class="hs-p" style="background:${s.h}"></div><span class="hs-roll"></span></div>`).join("");
   (hbg.closest("picture") || hbg).replaceWith(box);
-  hero.insertAdjacentHTML("beforeend", `<a class="hs-chip" id="hsChip" data-noi18n href="studio.html?c=1140"></a><div class="hs-dots" data-noi18n>${SL.map((s, i) => `<button type="button" aria-label="${i + 1}"${i ? "" : ' class="on"'}></button>`).join("")}</div>`);
+  hero.insertAdjacentHTML("beforeend", `<a class="hs-chip" id="hsChip" data-noi18n href="studio.html?c=4498"></a><div class="hs-dots" data-noi18n>${SL.map((s, i) => `<button type="button" aria-label="${i + 1}"${i ? "" : ' class="on"'}></button>`).join("")}</div>`);
   const S = $$(".hs-s", box), chip = $("#hsChip"), dots = $$(".hs-dots button", hero);
   let cur = 0, tm = null, started = false;
   const load = i => { const im = S[i] && $("img[data-src]", S[i]); if (im) { im.src = im.dataset.src; im.removeAttribute("data-src") } };
