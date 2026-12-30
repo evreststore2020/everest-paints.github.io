@@ -2198,13 +2198,23 @@
   "discountCodes": [],
   "videos": [
     {
-      "id": "vmwo8hl7z",
+      "id": "vmwpcnbl8",
       "active": true,
       "date": "2026-11-20",
       "type": "file",
-      "src": "assets/videos/whatsapp-video-2026-11-20-at-2-13-26-am-mwo8hl7n.mp4",
-      "title": "صصصصصصصصصصصصصصص",
-      "desc": "قققققققققققققققققققق",
+      "src": "https://qfzjbrkukornryjuiwcg.supabase.co/storage/v1/object/public/videos/everest-store-intro-female-mwpcn6qc.mp4",
+      "title": "تعريف عن المتجر",
+      "desc": "",
+      "vertical": false
+    },
+    {
+      "id": "vmwowd904",
+      "active": true,
+      "date": "2026-11-20",
+      "type": "file",
+      "src": "https://qfzjbrkukornryjuiwcg.supabase.co/storage/v1/object/public/videos/whatsapp-video-2026-11-20-at-2-13-26-am-mwowd761.mp4",
+      "title": "مشروع صيانة المبنى الاداري(شنايدر اليكتريك)",
+      "desc": "التجمع الخامس",
       "vertical": false
     }
   ]
