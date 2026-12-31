@@ -1830,3 +1830,7 @@ html[dir=ltr] .trust em{direction:ltr}
 .mix-name{margin:0;font-weight:700;font-size:1.1rem}
 .mix-go{background:#0b2a4a;color:#fff;border-radius:12px;padding:11px 18px;font-weight:700;text-decoration:none}.mix-side small{color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.mix-svg.run .drop,.mix-svg.run .pour{animation:none}}
+
+/* تنويه المصنعية + أربع باقات */
+.pk-labor{display:inline-block;margin:12px auto 0;padding:9px 18px;border-radius:30px;background:#fff4d6;color:#0b2a4a;font-weight:700;border:1px solid #e6b955}
+@media (min-width:861px){.pkgs{grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:18px}.pkg{padding:24px 18px}}

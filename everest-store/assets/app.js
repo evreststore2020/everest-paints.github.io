@@ -18,7 +18,7 @@ if (EN) {
   const H = document.documentElement; H.lang = "en"; H.dir = "ltr"; H.classList.add("lang-en", "i18n-wait");
   const unhide = () => H.classList.remove("i18n-wait"); setTimeout(unhide, 4000);
   try {
-    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=18"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=19"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
     window.everestI18n.start();
   } catch (e) { console.warn("English:", e) }
   requestAnimationFrame(unhide);
@@ -1394,7 +1394,7 @@ if ($("#pkgs")) {
     const floor = Math.max(20, +$("#pkArea").value || 100);
     $("#pkgs").innerHTML = pkgs.map((k, i) => {
       const e = est(k, floor);
-      return `<div class="pkg ${i === 1 ? "hot" : ""}">
+      return `<div class="pkg ${k.tag === "الأكثر طلباً" ? "hot" : ""}">
         <span class="tag">${esc(k.tag)}</span>
         <h3>${esc(k.name)}</h3>
         <div class="prod">${SRC(e.p) ? `<img src="${esc(SRC(e.p))}" alt="">` : ""}<div><b>${esc(e.p.ar)}</b><small>${num(k.coats)} طبقة + برايمر${e.ac ? " + " + esc(e.ac.ar) : ""}</small></div></div>
@@ -1403,7 +1403,7 @@ if ($("#pkgs")) {
           <small>مساحة الدهان التقريبية ${num(Math.round(e.area))} م² · خامات: ~${num(e.qty)} لتر دهان + ${num(e.pq)} لتر برايمر${e.aq ? ` + ${num(e.aq)} لتر ${esc(e.ac.ar)}` : ""}</small>
           ${PLOCK() ? `<button type="button" class="plock" data-plock>${plockTxt()}</button>` : e.cost != null ? `<b>${fmt(e.cost)}</b><small>شامل الخامات والتنفيذ – تقديري</small>` : `<b style="font-size:18px">عرض سعر بعد المعاينة</b><small>المعاينة والقياس مجاناً</small>`}
         </div>
-        <button class="btn ${i === 1 ? "btn-primary" : "btn-navy"}" data-pk="${k.id}">اطلب هذه الباقة</button>
+        <button class="btn ${k.tag === "الأكثر طلباً" ? "btn-primary" : "btn-navy"}" data-pk="${k.id}">اطلب هذه الباقة</button>
       </div>`;
     }).join("");
   };
