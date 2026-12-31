@@ -18,7 +18,7 @@ if (EN) {
   const H = document.documentElement; H.lang = "en"; H.dir = "ltr"; H.classList.add("lang-en", "i18n-wait");
   const unhide = () => H.classList.remove("i18n-wait"); setTimeout(unhide, 4000);
   try {
-    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=17"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=18"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
     window.everestI18n.start();
   } catch (e) { console.warn("English:", e) }
   requestAnimationFrame(unhide);
@@ -644,7 +644,8 @@ if ($("#items")) {
     const F = dlvFee(T), FEE = F && F.fee != null ? F.fee : 0;
     if (addr && !AREAS.includes(addr) && !okAddr(addr)) { $("#oAddr").focus(); return toast("العنوان مش واضح: اكتبه صح، أو سيب الخانة فاضية") }
     if (F && F.none && !MT) { const z = $("#oZone"); if (z) { z.style.borderColor = "#b5179e"; z.focus() } return toast("من فضلك اختار منطقة التوصيل") }
-    const dlvTxt = !F ? "" : F.pick ? "الاستلام: من المحل" : F.other ? "التوصيل: منطقة تانية – هيتأكد" : `التوصيل (${ZONE}): ${FEE ? fmt(FEE) : "مجاناً"}`;
+    const where = F && F.pick ? "" : locTxt();
+    const dlvTxt = [!F ? "" : F.pick ? "الاستلام: من المحل" : F.other ? "التوصيل: منطقة تانية – هيتأكد" : `التوصيل (${ZONE}): ${FEE ? fmt(FEE) : "مجاناً"}`, where].filter(Boolean).join("\n");
     const no = orderNo(), method = PAYSTATE.method, due = dueNow(T);
     const sTxt = slotTxt();
     /* السعر بيتحفظ مع الطلب وقت عمله – لو الأسعار اتغيرت بعدين الطلب بيفضل بسعره */
@@ -652,7 +653,7 @@ if ($("#items")) {
     const color = $("#oColor").value.trim();
     const payTxt = [`طريقة الدفع: ${METHOD_NAME[method] || "-"}`, `نوع الطلب: ${MODE_TXT[T.mode]}`, due > 0 ? `المطلوب الآن: ${fmt(due)}` : (T.mode === "mixed" && method !== "cod" ? "الدفع: كله بعد التأكيد" : "")].filter(Boolean).join("\n");
     if (MT) {
-      const m2 = `أهلاً، عايز أطلب من متجر إفرست 🛒\n\n${lines.join("\n")}\n\nالمجموع التقريبي: ${fmt(T.sub)}${color ? `\nكود اللون: ${color}` : ""}\n\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${addr || "-"}`;
+      const m2 = `أهلاً، عايز أطلب من متجر إفرست 🛒\n\n${lines.join("\n")}\n\nالمجموع التقريبي: ${fmt(T.sub)}${color ? `\nكود اللون: ${color}` : ""}\n\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${addr || "-"}${where ? "\n" + where : ""}`;
       window.open(wa(m2), "_blank"); const h = $("#checkoutHint"); if (h) h.textContent = "⏳ الطلب أونلاين متوقف مؤقتاً – كمّل طلبك على واتساب وهنرد عليك."; return;
     }
     const msg = `طلب جديد من متجر إفرست 🛒\nرقم الطلب: ${no}\n\n${lines.join("\n")}\n\nالمجموع: ${fmt(T.sub)}${DISC() ? `\nخصم ${DISC().label}${DISC().code ? ` (${DISC().code})` : ""}: − ${fmt(T.d)}` : ""}${dlvTxt ? "\n" + dlvTxt : ""}${sTxt ? "\n" + sTxt : ""}\nالإجمالي التقريبي: ${fmt(T.tot + FEE)}${T.unknown ? " + منتجات سعرها عند التأكيد" : ""}${color ? `\nكود اللون: ${color}` : ""}\n${payTxt}\n\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${addr || "-"}`;
@@ -1288,6 +1289,90 @@ if ($("#calc .calc-grid")) {
     }
   });
   draw();
+}
+
+/* ---------- كروت المميزات + التوصيل ولوكيشن العميل ---------- */
+let LOCAT = (() => { try { return JSON.parse(sessionStorage.getItem("everest-loc")) } catch (e) { return null } })();
+const locUrl = () => LOCAT ? `https://maps.google.com/?q=${LOCAT.lat},${LOCAT.lng}` : "";
+function locTxt() { return LOCAT ? "موقع العميل على الخريطة: " + locUrl() : "" }
+{
+  const t = (ar, en) => EN ? en : ar, box = $("#dlvBox"), card = $("#trDlv"), cartAddr = $("#oAddr") && $("#oAddr").closest(".field");
+  if (cartAddr) cartAddr.insertAdjacentHTML("afterend", `<div class="field full loc-f" id="locF"></div>`);
+  const locHTML = inCart => LOCAT
+    ? `<p class="loc-ok">📍 ${t("موقعك اتحدد", "Your location is set")}${inCart ? t(" وهيتبعت مع الطلب", " and will be sent with the order") : ""} · <a href="${locUrl()}" target="_blank" rel="noopener">${t("شوفه على الخريطة", "View on map")}</a> · <button type="button" data-loc="clear">${t("إلغاء", "Remove")}</button></p>${inCart ? "" : `<a class="loc-wa" target="_blank" rel="noopener" href="${esc(wa(`أهلاً، عايز أسأل عن التوصيل${ZONE && !ZONE.startsWith("__") ? " لمنطقة " + ZONE : ""}.\n${locTxt()}`))}">${t("ابعت موقعك على واتساب", "Send it on WhatsApp")}</a>`}`
+    : `<button type="button" class="loc-btn" data-loc="get">📍 ${inCart ? t("أضف موقعي على الخريطة (اختياري)", "Add my map location (optional)") : t("ابعت موقعي", "Share my location")}</button>`;
+  const zoneInfo = () => {
+    const d = DLV(), z = d && d.zones.find(z => z && z.n === ZONE && z.p !== "" && z.p != null);
+    if (!z) return "";
+    return `<b>${+z.p ? t("التوصيل: ", "Delivery: ") + fmt(+z.p) : t("التوصيل مجاني", "Free delivery")}</b>${+d.free > 0 && +z.p > 0 ? `<small>${t("ومجاني للطلبات من ", "Free for orders from ")}${fmt(+d.free)}</small>` : ""}`;
+  };
+  const paint = () => {
+    const c = $("#locF"); if (c) c.innerHTML = locHTML(true);
+    if (!box) return;
+    const d = DLV(), Z = d ? d.zones.filter(z => z && z.n && z.p !== "" && z.p != null && +z.p >= 0) : [];
+    box.innerHTML = `${Z.length ? `<div class="dlv-col"><label for="dlvZone">${t("منطقتك", "Your area")}</label><select id="dlvZone"><option value="">${t("اختار منطقتك…", "Choose your area…")}</option>${Z.map(z => `<option value="${esc(z.n)}"${z.n === ZONE ? " selected" : ""}>${esc(z.n)}</option>`).join("")}</select><div class="dlv-fee">${zoneInfo()}</div><small>${t("منطقتك مش في القايمة؟ ابعت موقعك ونرد عليك.", "Area not listed? Send your location and we'll reply.")}</small></div>` : ""}
+      <div class="dlv-col"><label>${t("موقعك على الخريطة", "Your map location")}</label>${locHTML(false)}</div>`;
+  };
+  const getLoc = () => {
+    if (!navigator.geolocation) return toast(t("الجهاز ده مش بيدعم تحديد الموقع", "Location isn't supported on this device"));
+    toast(t("بنحدد موقعك…", "Finding your location…"));
+    navigator.geolocation.getCurrentPosition(p => {
+      LOCAT = {lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6)};
+      try { sessionStorage.setItem("everest-loc", JSON.stringify(LOCAT)) } catch (e) {}
+      paint(); toast(t("موقعك اتحدد ✓", "Location set ✓")); track("share_location", {});
+    }, e => toast(e.code === 1 ? t("اسمح للمتصفح يوصل لموقعك وجرّب تاني", "Allow location access and try again") : t("ماقدرناش نحدد موقعك، جرّب تاني", "Couldn't get your location, try again")), {enableHighAccuracy: true, timeout: 15000});
+  };
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-loc]"); if (!b) return;
+    if (b.dataset.loc === "get") getLoc(); else { LOCAT = null; try { sessionStorage.removeItem("everest-loc") } catch (x) {} paint() }
+  });
+  /* مكينة مزج الألوان: رسم متحرك، والعميل يختار اللون */
+  const mixCard = $("#trMix"), mix = $("#mixBox");
+  const MIX = [["4403", "ميدنايت بلو", "#3d464e"], ["2993", "كيليم", "#714f44"], ["8753", "يلو ميموريز", "#dacda9"], ["40054", "نورث", "#b2c5cc"], ["20256", "بالمي بينك", "#b98d82"], ["2087", "روما", "#b48368"]];
+  let mixAt = 0, mixTimer = null;
+  const mixShow = i => {
+    mixAt = i; const [code, name, hex] = MIX[i];
+    mix.style.setProperty("--mc", hex);
+    const s = mix.querySelector(".mix-svg"); if (s) { s.classList.remove("run"); void s.getBoundingClientRect(); s.classList.add("run") }
+    mix.querySelector(".mix-name").textContent = `${name} ${code}`;
+    mix.querySelector(".mix-go").href = BASE + "studio.html?c=" + code;
+    mix.querySelectorAll("[data-mix]").forEach(b => b.classList.toggle("on", +b.dataset.mix === i));
+  };
+  const mixStop = () => { clearInterval(mixTimer); mixTimer = null };
+  const mixBuild = () => {
+    const cans = ["#e0b21c", "#c8102e", "#1f5fbf", "#1e8a4c", "#222831", "#f4f4f4", "#8a4b2a", "#e8771f"];
+    mix.innerHTML = `<svg class="mix-svg" viewBox="0 0 320 250" role="img" aria-label="${t("رسم توضيحي لمكينة مزج الألوان", "Illustration of a colour tinting machine")}">
+      ${cans.map((c, i) => `<rect x="${44 + i * 30}" y="14" width="22" height="46" rx="6" fill="${c}" stroke="#0002"/><rect x="${48 + i * 30}" y="8" width="14" height="8" rx="2" fill="#8b95a5"/>`).join("")}
+      <rect x="30" y="56" width="260" height="42" rx="10" fill="#0b2a4a"/><circle cx="55" cy="77" r="5" fill="#35d07f"/><rect x="200" y="67" width="70" height="20" rx="4" fill="#9fd3ff"/>
+      <rect x="146" y="98" width="28" height="18" rx="3" fill="#56616d"/>
+      <path class="pour" d="M160 116V168"/><circle class="drop" cx="160" cy="120" r="5"/><circle class="drop d2" cx="160" cy="120" r="4"/>
+      <path d="M108 150h104l-8 84h-88z" fill="#e9edf3" stroke="#aab4c4" stroke-width="2"/><ellipse class="paint" cx="160" cy="154" rx="49" ry="9"/>
+      <rect class="band" x="113" y="180" width="94" height="30" rx="3"/><ellipse cx="160" cy="150" rx="52" ry="10" fill="none" stroke="#aab4c4" stroke-width="3"/>
+      <rect x="70" y="236" width="180" height="10" rx="4" fill="#56616d"/></svg>
+      <div class="mix-side"><b>${t("اختار لون وشوف المكينة بتعمله", "Pick a colour and watch it mix")}</b>
+        <div class="mix-sws">${MIX.map(([c, n, h], i) => `<button type="button" data-mix="${i}" style="--c:${h}" aria-label="${esc(n)} ${c}" title="${esc(n)}"></button>`).join("")}</div>
+        <p class="mix-name" aria-live="polite"></p>
+        <a class="mix-go" href="${BASE}studio.html">${t("جرّب اللون على صورة أوضتك", "Try the colour on your room photo")}</a>
+        <small>${t("رسم توضيحي، وألوان الشاشة تقريبية.", "Illustration only; screen colours are approximate.")}</small></div>`;
+    mix.addEventListener("click", e => { const b = e.target.closest("[data-mix]"); if (b) { mixStop(); mixShow(+b.dataset.mix) } });
+  };
+  if (mixCard && mix) mixCard.onclick = () => {
+    mix.hidden = !mix.hidden; mixCard.setAttribute("aria-expanded", String(!mix.hidden)); mixStop();
+    if (mix.hidden) return;
+    if (box && !box.hidden) { box.hidden = true; card.setAttribute("aria-expanded", "false") }
+    if (!mix.firstChild) mixBuild();
+    mixShow(mixAt); mixTimer = setInterval(() => mixShow((mixAt + 1) % MIX.length), 3600);
+    mix.scrollIntoView({behavior: "smooth", block: "nearest"}); track("trust_mix", {});
+  };
+  if (card && box) card.onclick = () => { if (mix && !mix.hidden) { mix.hidden = true; mixStop(); mixCard.setAttribute("aria-expanded", "false") } box.hidden = !box.hidden; card.setAttribute("aria-expanded", String(!box.hidden)); if (!box.hidden) { paint(); box.scrollIntoView({behavior: "smooth", block: "nearest"}); track("trust_delivery", {}) } };
+  if (box) box.addEventListener("change", e => {
+    if (e.target.id !== "dlvZone") return;
+    ZONE = e.target.value; store.set("everest-zone", ZONE); const o = $("#oZone"); if (o) o.value = ZONE; renderCart(); paint();
+  });
+  /* «شوف شغلنا»: لو لسه مافيش معرض أعمال ظاهر، يروح لصفحة الأفكار */
+  const work = $("#trWork");
+  if (work) work.addEventListener("click", e => { const s = $("#projects"); if (!s || s.hidden || !s.offsetHeight) { e.preventDefault(); location.href = BASE + "ideas.html" } });
+  paint();
 }
 
 /* ---------- الباقات ---------- */
