@@ -164,11 +164,13 @@
 
 <div class="trust">
   <div class="wrap grid">
-    <div class="item"><span class="ic">🎨</span><div><b>مزج بالكمبيوتر</b><small>مطابقة دقيقة لأي لون</small></div></div>
-    <div class="item"><span class="ic">🛡️</span><div><b>منتجات أصلية 100%</b><small>من جوتن مباشرة</small></div></div>
-    <div class="item"><span class="ic">🚚</span><div><b>توصيل داخل القاهرة</b><small>اسأل عن المواعيد</small></div></div>
-    <div class="item"><span class="ic">👷</span><div><b>+15 سنة خبرة</b><small>+2000 مشروع منجز</small></div></div>
+    <button class="item" type="button" id="trMix" aria-expanded="false" aria-controls="mixBox"><span class="ic">🎨</span><span class="tx"><b>مزج بالكمبيوتر</b><small>مطابقة دقيقة لأي لون</small><em>شوف المزج ←</em></span></button>
+    <a class="item" href="about.html"><span class="ic">🛡️</span><span class="tx"><b>منتجات أصلية 100%</b><small>من جوتن مباشرة</small><em>اعرف أكتر ←</em></span></a>
+    <button class="item" type="button" id="trDlv" aria-expanded="false" aria-controls="dlvBox"><span class="ic">🚚</span><span class="tx"><b>توصيل داخل القاهرة</b><small>اسأل عن المواعيد</small><em>احسب التوصيل ←</em></span></button>
+    <a class="item" href="#projects" id="trWork"><span class="ic">👷</span><span class="tx"><b>+15 سنة خبرة</b><small>+2000 مشروع منجز</small><em>شوف شغلنا ←</em></span></a>
   </div>
+  <div class="wrap dlv-box" id="dlvBox" hidden></div>
+  <div class="wrap mix-box" id="mixBox" hidden></div>
 </div>
 
 <!-- ============ المتجر ============ -->
