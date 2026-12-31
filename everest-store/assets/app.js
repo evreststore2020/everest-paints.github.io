@@ -18,7 +18,7 @@ if (EN) {
   const H = document.documentElement; H.lang = "en"; H.dir = "ltr"; H.classList.add("lang-en", "i18n-wait");
   const unhide = () => H.classList.remove("i18n-wait"); setTimeout(unhide, 4000);
   try {
-    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=16"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = BASE + "assets/i18n-en.js?v=17"; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
     window.everestI18n.start();
   } catch (e) { console.warn("English:", e) }
   requestAnimationFrame(unhide);
@@ -1116,6 +1116,171 @@ if ($("#cP")) {
     window.everestOpenCart && everestOpenCart();
   };
   $("#aptRooms").innerHTML = aptHTML(); setMode(mode === "apt" ? "apt" : "room");
+}
+
+/* ---------- الحاسبة الكاملة: تأسيس + معجون + برايمر + دهان وألوان + أدوات ---------- */
+if ($("#calc .calc-grid")) {
+  const t = (ar, en) => EN ? en : ar, grid = $("#calc .calc-grid");
+  grid.insertAdjacentHTML("beforebegin", `<div class="seg kc-tabs" id="kcTabs"><button type="button" class="on" data-t="full">🧮 ${t("حساب كامل بالمعجون والأدوات", "Full estimate")}</button><button type="button" data-t="quick">⚡ ${t("حساب سريع للدهان", "Quick paint only")}</button></div><div class="kc" id="kc"></div>`);
+  grid.hidden = true; const box = $("#kc");
+  $("#kcTabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; const q = b.dataset.t === "quick"; grid.hidden = !q; box.hidden = q; $$("#kcTabs button").forEach(x => x.classList.toggle("on", x === b)) };
+  const ROOMS = ["صالة", "أوضة نوم", "أوضة أطفال", "مطبخ", "حمام", "طرقة", "سفرة", "أخرى"];
+  const ROOMS_EN = ["Living room", "Bedroom", "Kids room", "Kitchen", "Bathroom", "Hallway", "Dining room", "Other"];
+  const rname = n => EN ? ROOMS_EN[ROOMS.indexOf(n)] || n : n;
+  const TIER = {matt: ["durosan-matt", "myhome-rich-matt", "wonderwall-lux-copy"], silk: ["durosan-silk", "myhome-smooth-silk", "wonderwall-life"]};
+  const FAM = {white: ["أبيض وأوف وايت", "Whites"], beige: ["بيج", "Beige"], grey: ["رمادي", "Grey"], brown: ["بني", "Brown"], yellow: ["أصفر", "Yellow"], orange: ["برتقالي", "Orange"], red: ["أحمر", "Red"], pink: ["وردي", "Pink"], purple: ["بنفسجي", "Purple"], blue: ["أزرق", "Blue"], green: ["أخضر", "Green"], black: ["أسود", "Black"]};
+  const saved = store.get("everest-apt-rooms", null);
+  const st = {step: 0, h: 2.8, cond: "", k: 0, look: "", mode: "", per: false, at: 0, cols: [], all: "", fam: "", q: "", tools: true, off: {}, paint: "",
+    rooms: Array.isArray(saved) && saved.length ? saved.map(r => ({...r})) : [{n: "صالة", l: 6, w: 4, h: 2.8, d: 1, wi: 2, c: 1}, {n: "أوضة نوم", l: 4, w: 3.5, h: 2.8, d: 1, wi: 1, c: 1}]};
+  const needCols = () => COLS && COLS.length ? Promise.resolve() : fetch(BASE + "data/colours.json").then(r => r.json()).then(j => { COLS = j }).catch(() => {});
+  const live = id => { const p = byId(id) || byId(String(id).replace(/-copy$/, "")); return p && p.active !== false && !OOS(p) ? p : null };
+  const wallArea = r => Math.max(0, 2 * ((+r.l || 0) + (+r.w || 0)) * (+st.h || 0) - (+r.d || 0) * 1.9 - (+r.wi || 0) * 1.5);
+  const ceilArea = r => r.c ? (+r.l || 0) * (+r.w || 0) : 0;
+  const isDark = code => { const c = code && colByCode(code); if (!c) return false; const [a, b, d] = [1, 3, 5].map(i => parseInt(c.h.slice(i, i + 2), 16)); return .299 * a + .587 * b + .114 * d < 95 };
+  const roomCode = i => st.per ? st.cols[i] || "" : st.all;
+  const chip = code => { const c = code && colByCode(code); return c ? `<i class="kc-dot" style="background:${c.h}"></i>${esc(c.n)} ${esc(c.c)}` : t("لسه ماخترتش", "not chosen") };
+  const paints = () => P.filter(p => p.active !== false && !OOS(p) && p.cat === "interior" && p.cov > 0 && PK(p).length && (st.mode !== "color" || canTint(p)));
+  const paintFor = () => {
+    if (st.paint && paints().some(p => p.id === st.paint)) return byId(st.paint);
+    const list = TIER[st.look || "matt"], want = st.k - 1, order = [want, 2, 1, 0];
+    for (const i of order) { const p = live(list[i]); if (p && paints().includes(p)) return p }
+    return paints()[0];
+  };
+
+  /* كل البنود بالترتيب: تأسيس ← معجون ← برايمر ← دهان ← أدوات */
+  const items = () => {
+    const out = [], R = st.rooms, walls = R.reduce((a, r) => a + wallArea(r), 0), ceil = R.reduce((a, r) => a + ceilArea(r), 0), area = walls + ceil;
+    const add = (key, stage, id, qty, note, code) => {
+      const p = live(id); if (!p || !(qty > 0)) return;
+      const plan = packPlan(p, qty), lines = plan ? plan.map(x => {
+        const sk = pkKey(x.k) + (code ? CSUF : ""), unit = code ? tintUnit(p, sk, code) : x.k.p;
+        return {cart: p.id + "|" + sk + (code ? "|" + code : ""), n: x.n, unit};
+      }) : [{cart: p.id + "|", n: Math.ceil(qty), unit: p.price ?? null}];
+      out.push({key, stage, p, qty, note, txt: plan ? planTxt(plan) : `${num(Math.ceil(qty))} ${p.u}`, lines, sum: lines.some(l => l.unit == null) ? null : lines.reduce((a, l) => a + l.unit * l.n, 0)});
+    };
+    const cv = (id, d) => { const p = live(id); return p && p.cov > 0 ? p.cov : d };
+    if (st.cond === "new" || st.cond === "bad") add("seal", t("التأسيس", "Sealer"), "penetrating-sealer", Math.ceil(area / cv("penetrating-sealer", 10)), t("وش واحد قبل المعجون", "one coat before putty"));
+    if (st.cond === "bad") add("crack", t("علاج الشروخ", "Crack repair"), "crack-fix", R.length, t("تقريبًا لتر لكل أوضة", "about 1 L per room"));
+    const knives = st.cond === "old" ? st.k * .25 : st.k;
+    add("putty", t("المعجون", "Putty"), "jotun-stucco", Math.ceil(area * knives / cv("jotun-stucco", 1.2)), st.cond === "old" ? t("تلقيط العيوب بس", "spot repairs only") : t(`${num(st.k)} ${st.k === 1 ? "سكينة" : st.k === 2 ? "سكينتين" : "سكاكين"} على كل المساحة`, `${st.k} coats of putty`));
+    add("primer", t("البرايمر", "Primer"), "pva-primer", Math.ceil(area / cv("pva-primer", 12)), t("وش واحد بعد الصنفرة", "one coat after sanding"));
+    const p = paintFor(), groups = {};
+    R.forEach((r, i) => {
+      const code = st.mode === "color" ? roomCode(i) : "";
+      (groups[code] = groups[code] || {a: 0, rooms: []}).a += wallArea(r); groups[code].rooms.push(rname(r.n));
+      if (ceilArea(r)) (groups[""] = groups[""] || {a: 0, rooms: []}).a += ceilArea(r);
+    });
+    if (p) Object.entries(groups).forEach(([code, g]) => {
+      if (!g.a) return;
+      const coats = isDark(code) ? 3 : 2, white = !code;
+      add("paint" + code, t("الدهان", "Paint"), p.id, +(g.a * coats / p.cov * 1.05).toFixed(1),
+        (white ? (st.mode === "color" ? t("أبيض (السقف)", "White (ceiling)") : st.mode === "later" ? t("محسوب بسعر الأبيض", "priced as white") : t("أبيض", "White")) : `${chip(code)} · ${[...new Set(g.rooms)].join("، ")}`) + ` · ${num(coats)} ${t("وشوش", "coats")}${coats === 3 ? t(" عشان اللون غامق", " (dark colour)") : ""}`, code);
+    });
+    if (st.tools) {
+      const colours = new Set(R.map((_, i) => st.mode === "color" ? roomCode(i) : "")).size + (st.mode === "color" && ceil ? 1 : 0);
+      [["kit-knife", t("سكينة معجون", "Putty knife"), 2], ["kit-roller", t("رولة", "Roller"), Math.max(Math.ceil(area / 150), colours)], ["kit-brush", t("فرشة", "Brush"), 2],
+       ["kit-sand", t("ورق صنفرة", "Sandpaper"), Math.ceil(area / 10)], ["kit-tape", t("شريط لزق", "Masking tape"), R.length], ["kit-cover", t("مشمع تغطية", "Floor cover"), R.length]].forEach(([id, name, n]) => {
+        const q = live(id);
+        out.push({key: id, stage: t("الأدوات", "Tools"), p: q, name, qty: n, note: "", txt: `${num(n)} × ${name}`, lines: q ? [{cart: id + "|", n, unit: q.price ?? null}] : [], sum: q && q.price != null ? q.price * n : null});
+      });
+    }
+    return {list: out, area, walls, ceil};
+  };
+
+  const opt = (v, cur, key, title, sub, icon) => `<button type="button" class="kc-opt${String(cur) === String(v) ? " on" : ""}" data-set="${key}" data-v="${v}">${icon ? `<i>${icon}</i>` : ""}<b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</button>`;
+  const STEPS = [t("المقاسات", "Rooms"), t("حالة الحيطة", "Wall condition"), t("التشطيب", "Finish"), t("اللون", "Colour"), t("الأدوات", "Tools"), t("النتيجة", "Result")];
+  const ok = () => [st.rooms.some(r => wallArea(r) > 0), st.cond && st.cond !== "damp", st.k && st.look, st.mode && (st.mode !== "color" || st.rooms.every((_, i) => roomCode(i))), true][st.step];
+
+  const swatches = () => {
+    const q = st.q.trim().toLowerCase(), L = (COLS || []).filter(c => q ? (c.c + " " + c.n).toLowerCase().includes(q) : st.fam ? c.f === st.fam : true).slice(0, q || st.fam ? 120 : 48);
+    const cur = st.per ? st.cols[st.at] : st.all;
+    return L.length ? L.map(c => `<button type="button" class="kc-sw${cur === c.c ? " on" : ""}" data-col="${esc(c.c)}" style="--c:${c.h}" title="${esc(c.n)} ${esc(c.c)}"><i></i><small>${esc(c.c)}</small></button>`).join("") : `<p>${t("مافيش لون بالاسم أو الكود ده", "No colour with that name or code")}</p>`;
+  };
+
+  const puttyTip = () => t("كمية المعجون تقديرية ومانقدرش نحددها بالظبط، ممكن تزيد أو تقل حسب السطح: ", "Putty is only an estimate and depends on the surface: ") + ({
+    new: t("المحارة الجديدة بتسحب معجون أكتر.", "new plaster soaks up more."),
+    bad: t("الحيطة المقشّرة ممكن تحتاج أقل، حسب مساحة التقشير.", "a peeling wall may need less, depending on how much peeled."),
+    old: t("الصيانة والتلقيط بتاخد كمية أقل بكتير.", "touch-ups and spot filling need much less.")
+  }[st.cond] || "");
+
+  const body = () => {
+    if (st.step === 0) return `<h3>${t("هتدهن إيه؟ اكتب مقاس كل أوضة", "Enter each room's size")}</h3>
+      <div class="kc-rooms">${st.rooms.map((r, i) => `<div class="kc-room" data-i="${i}"><div class="kc-rt"><select data-k="n">${ROOMS.map(n => `<option value="${n}"${n === r.n ? " selected" : ""}>${rname(n)}</option>`).join("")}</select>
+        <label><input type="checkbox" data-k="c"${r.c ? " checked" : ""}> ${t("معاها السقف", "with ceiling")}</label><button type="button" data-del aria-label="${t("شيل", "Remove")}">✕</button></div>
+        <div class="kc-f">${[["l", t("الطول (م)", "Length (m)")], ["w", t("العرض (م)", "Width (m)")], ["d", t("أبواب", "Doors")], ["wi", t("شبابيك", "Windows")]].map(([k, l]) => `<label>${l}<input type="number" min="0" step="${k === "l" || k === "w" ? .1 : 1}" data-k="${k}" value="${r[k]}" inputmode="decimal"></label>`).join("")}</div></div>`).join("")}</div>
+      <button type="button" class="kc-add" data-add>＋ ${t("أضف أوضة", "Add room")}</button>
+      <label class="kc-h">${t("ارتفاع السقف (م)", "Ceiling height (m)")}<input type="number" min="2" step="0.1" data-h value="${st.h}" inputmode="decimal"></label>`;
+    if (st.step === 1) return `<h3>${t("الحيطة حالتها إيه دلوقتي؟", "What condition are the walls in?")}</h3><div class="kc-opts">
+      ${opt("new", st.cond, "cond", t("محارة جديدة", "New plaster"), t("لسه ما اتدهنتش", "never painted"), "🧱")}${opt("old", st.cond, "cond", t("دهان قديم سليم", "Sound old paint"), t("عايز تجدد بس", "just refreshing"), "🎨")}
+      ${opt("bad", st.cond, "cond", t("مقشّر أو فيه شروخ", "Peeling or cracked"), t("محتاج تصليح", "needs repair"), "🩹")}${opt("damp", st.cond, "cond", t("فيها رطوبة", "Damp"), t("ملح أو بقع مية", "salts or stains"), "💧")}</div>
+      ${st.cond === "damp" ? `<div class="kc-warn">${t("الرطوبة لازم سببها يتعالج الأول، وإلا الدهان هيقع تاني. احجز معاينة ونشوفها.", "Damp must be fixed at the source first. Book a site visit.")} <a href="#contact">${t("احجز معاينة", "Book a visit")}</a></div>` : ""}`;
+    if (st.step === 2) return `<h3>${t("عايز التشطيب مستواه إيه؟", "Which finish level?")}</h3><div class="kc-opts three">
+      ${opt(1, st.k, "k", t("اقتصادي", "Economy"), t("سكينة معجون", "1 putty coat"), "👍")}${opt(2, st.k, "k", t("كويس", "Good"), t("سكينتين معجون", "2 putty coats"), "⭐")}${opt(3, st.k, "k", t("ممتاز", "Premium"), t("3 سكاكين، حيطة ناعمة جدًا", "3 coats, very smooth"), "💎")}</div>
+      <h3>${t("والدهان؟", "And the paint?")}</h3><div class="kc-opts">${opt("matt", st.look, "look", t("مطفي", "Matt"), t("من غير لمعة وبيداري العيوب", "hides flaws"), "⚪")}${opt("silk", st.look, "look", t("فيه لمعة خفيفة", "Soft sheen"), t("أسهل في المسح", "easier to clean"), "✨")}</div>`;
+    if (st.step === 3) return `<h3>${t("أبيض ولا ألوان؟", "White or colours?")}</h3><div class="kc-opts three">
+      ${opt("white", st.mode, "mode", t("أبيض", "White"), "", "⬜")}${opt("color", st.mode, "mode", t("ألوان", "Colours"), "", "🌈")}${opt("later", st.mode, "mode", t("لسه ماقررتش", "Not decided"), "", "🤔")}</div>
+      ${st.mode === "later" ? `<div class="kc-warn">${t("هنحسب بسعر الأبيض، والسعر بيختلف حسب اللون اللي هتختاره.", "Priced as white; the price changes with the colour.")}</div>` : ""}
+      ${st.mode === "color" ? `<div class="kc-seg"><button type="button" class="${st.per ? "" : "on"}" data-per="0">${t("لون واحد للكل", "One colour")}</button><button type="button" class="${st.per ? "on" : ""}" data-per="1">${t("لون لكل أوضة", "Per room")}</button></div>
+        <div class="kc-picked">${st.per ? st.rooms.map((r, i) => `<button type="button" class="${st.at === i ? "on" : ""}" data-at="${i}"><b>${rname(r.n)}</b><span>${chip(st.cols[i])}</span></button>`).join("") : `<div><b>${t("اللون", "Colour")}</b><span>${chip(st.all)}</span></div>`}</div>
+        <input class="kc-q" type="search" placeholder="${t("اكتب كود اللون أو اسمه (مثلاً 1024)", "Colour code or name (e.g. 1024)")}" value="${esc(st.q)}">
+        <div class="kc-fam">${[["", t("مختارات", "Popular")], ...Object.keys(FAM).filter(f => (COLS || []).some(c => c.f === f)).map(f => [f, t(...FAM[f])])].map(([f, l]) => `<button type="button" class="${st.fam === f ? "on" : ""}" data-fam="${f}">${l}</button>`).join("")}</div>
+        <div class="kc-sws">${swatches()}</div><p class="kc-small">${t("السقف بيتحسب أبيض. ألوان الشاشة تقريبية.", "Ceilings are white. Screen colours are approximate.")} <a href="${BASE}studio.html">${t("جرّب اللون على صورة أوضتك", "Try it on your photo")}</a></p>` : ""}`;
+    if (st.step === 4) return `<h3>${t("محتاج أدوات الدهان كمان؟", "Do you need tools too?")}</h3><div class="kc-opts">
+      ${opt("1", st.tools ? "1" : "0", "tools", t("أيوه", "Yes"), t("سكينة ورولة وفرشة وصنفرة وشريط ومشمع", "knife, roller, brush, sandpaper, tape, cover"), "🧰")}${opt("0", st.tools ? "1" : "0", "tools", t("لأ، عندي", "No, I have them"), "", "✋")}</div>`;
+    const r = items(), on = r.list.filter(x => !st.off[x.key]), total = on.reduce((a, x) => a + (x.sum || 0), 0), unknown = on.some(x => x.sum == null), lock = PLOCK();
+    const p = paintFor();
+    let last = "";
+    return `<h3>${t("دي خامات شغلتك", "Your materials")}</h3><p class="kc-small">${num(st.rooms.length)} ${t("أوض", "rooms")} · ${t("حيطان", "walls")} ${num(Math.round(r.walls))} م²${r.ceil ? ` · ${t("سقف", "ceiling")} ${num(Math.round(r.ceil))} م²` : ""}</p>
+      <label class="kc-h">${t("نوع الدهان", "Paint product")}<select data-paint>${paints().map(x => `<option value="${x.id}"${p && x.id === p.id ? " selected" : ""}>${esc(EN ? x.en || x.ar : x.ar)}</option>`).join("")}</select></label>
+      ${r.list.map(x => { const head = x.stage !== last ? `<h4>${last = x.stage}</h4>` : ""; const tip = x.key === "putty" ? `<div class="kc-tip">ℹ️ ${puttyTip()}</div>` : "";
+      return `${head}<label class="kc-row${st.off[x.key] ? " off" : ""}"><input type="checkbox" data-item="${x.key}"${st.off[x.key] ? "" : " checked"}>
+        <span><b>${x.name || esc(EN ? x.p.en || x.p.ar : x.p.ar)}</b><em>${x.txt}</em>${x.note ? `<small>${x.note}</small>` : ""}</span><strong>${lock ? "🔒" : x.sum != null ? fmt(x.sum) : t("السعر عند الطلب", "On request")}</strong></label>${tip}` }).join("")}
+      <div class="kc-total"><span>${t("الإجمالي التقريبي", "Estimated total")}</span><b>${lock ? t("🔒 سجّل وشوف السعر", "🔒 Sign in to see prices") : fmt(total) + (unknown ? " +" : "")}</b></div>
+      <button type="button" class="kc-buy" data-buy>${t("أضف الكل للسلة", "Add all to cart")}</button>
+      <p class="kc-small">${t("الكميات تقديرية وبتختلف حسب حالة الحيطة والصنايعي. ", "Quantities are estimates and depend on the wall and painter. ")}<a href="#contact">${t("احجز معاينة مجانية", "Book a free visit")}</a></p>`;
+  };
+
+  const draw = scroll => {
+    box.innerHTML = `<div class="kc-steps">${STEPS.map((s, i) => `<span class="${i < st.step ? "done" : i === st.step ? "on" : ""}"><i>${num(i + 1)}</i>${s}</span>`).join("")}</div>${body()}
+      <div class="kc-nav">${st.step ? `<button type="button" class="kc-back" data-back>→ ${t("رجوع", "Back")}</button>` : "<span></span>"}${st.step < 5 ? `<button type="button" class="kc-next" data-next${ok() ? "" : " disabled"}>${st.step === 4 ? t("احسب", "Calculate") : t("التالي", "Next")} ←</button>` : ""}</div>`;
+    if (scroll) box.scrollIntoView({behavior: "smooth", block: "start"});
+  };
+  const keep = () => store.set("everest-apt-rooms", st.rooms);
+  box.addEventListener("input", e => {
+    const el = e.target, room = el.closest(".kc-room");
+    if (el.classList.contains("kc-q")) { st.q = el.value; box.querySelector(".kc-sws").innerHTML = swatches(); return }
+    if (el.dataset.h !== undefined) st.h = +el.value || 0;
+    else if (room && el.dataset.k) { st.rooms[+room.dataset.i][el.dataset.k] = el.type === "checkbox" ? (el.checked ? 1 : 0) : el.dataset.k === "n" ? el.value : Math.max(0, +el.value || 0); keep() }
+    else return;
+    const n = box.querySelector("[data-next]"); if (n) n.disabled = !ok();
+  });
+  box.addEventListener("change", e => {
+    if (e.target.dataset.paint !== undefined) { st.paint = e.target.value; draw() }
+    else if (e.target.dataset.item) { st.off[e.target.dataset.item] = !e.target.checked; draw() }
+  });
+  box.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+    if (d.set) { if (d.set === "k") { st.k = +d.v; st.paint = "" } else if (d.set === "tools") st.tools = d.v === "1"; else { st[d.set] = d.v; if (d.set === "look" || d.set === "mode") st.paint = "" } draw(); if (d.set === "mode" && d.v === "color") needCols().then(() => draw()) }
+    else if (d.next !== undefined) { if (!ok()) return; st.step++; draw(true); if (st.step === 5) track("calc_full", {rooms: st.rooms.length}) }
+    else if (d.back !== undefined) { st.step--; draw(true) }
+    else if (d.add !== undefined) { st.rooms.push({n: ROOMS.find(n => !st.rooms.some(r => r.n === n)) || "أخرى", l: 3.5, w: 3, h: 2.8, d: 1, wi: 1, c: 1}); keep(); draw() }
+    else if (d.del !== undefined) { if (st.rooms.length < 2) return toast(t("لازم أوضة واحدة على الأقل", "At least one room")); const i = +b.closest(".kc-room").dataset.i; st.rooms.splice(i, 1); st.cols.splice(i, 1); st.at = 0; keep(); draw() }
+    else if (d.per !== undefined) { st.per = d.per === "1"; if (st.per) st.rooms.forEach((_, i) => { if (!st.cols[i]) st.cols[i] = st.all }); else st.all = st.all || st.cols[0] || ""; draw() }
+    else if (d.at !== undefined) { st.at = +d.at; draw() }
+    else if (d.fam !== undefined) { st.fam = d.fam; st.q = ""; draw() }
+    else if (d.col) {
+      const y = box.querySelector(".kc-sws").scrollTop;
+      if (st.per) { st.cols[st.at] = d.col; const next = st.rooms.findIndex((_, i) => !st.cols[i]); if (next >= 0) st.at = next } else st.all = d.col;
+      draw(); box.querySelector(".kc-sws").scrollTop = y;
+    }
+    else if (d.buy !== undefined) {
+      if (PLOCK()) { toast(t("سجّل الأول علشان تشوف الأسعار وتطلب 🙂", "Sign in first to see prices and order")); window.everestLogin && window.everestLogin(); return }
+      const on = items().list.filter(x => !st.off[x.key] && x.lines.length); if (!on.length) return;
+      on.forEach(x => x.lines.forEach(l => addToCart(l.cart, l.n, true)));
+      track("calc_add", {m: "full", rooms: st.rooms.length}); window.everestOpenCart && everestOpenCart();
+    }
+  });
+  draw();
 }
 
 /* ---------- الباقات ---------- */
