@@ -1178,10 +1178,17 @@ if ($("#calc .calc-grid")) {
     });
     if (st.tools) {
       const colours = new Set(R.map((_, i) => st.mode === "color" ? roomCode(i) : "")).size + (st.mode === "color" && ceil ? 1 : 0);
-      [["kit-knife", t("سكينة معجون", "Putty knife"), 2], ["kit-roller", t("رولة", "Roller"), Math.max(Math.ceil(area / 150), colours)], ["kit-brush", t("فرشة", "Brush"), 2],
-       ["kit-sand", t("ورق صنفرة", "Sandpaper"), Math.ceil(area / 10)], ["kit-tape", t("شريط لزق", "Masking tape"), R.length], ["kit-cover", t("مشمع تغطية", "Floor cover"), R.length]].forEach(([id, name, n]) => {
-        const q = live(id);
-        out.push({key: id, stage: t("الأدوات", "Tools"), p: q, name, qty: n, note: "", txt: `${num(n)} × ${name}`, lines: q ? [{cart: id + "|", n, unit: q.price ?? null}] : [], sum: q && q.price != null ? q.price * n : null});
+      const AUTO = {"kit-knife": [t("سكينة معجون", "Putty knife"), 2], "kit-roller": [t("رولة", "Roller"), Math.max(Math.ceil(area / 150), colours)], "kit-brush": [t("فرشة", "Brush"), 2],
+        "kit-sand": [t("ورق صنفرة", "Sandpaper"), Math.ceil(area / 10)], "kit-tape": [t("شريط لزق", "Masking tape"), R.length], "kit-cover": [t("مشمع تغطية", "Floor cover"), R.length]};
+      /* القايمة مفتوحة: أي مستلزم من لوحة التحكم (كارت «مستلزمات الحاسبة») بقاعدة العدد بتاعته */
+      const KR = S.kit || {}, managed = P.some(q => AUTO[q.id] || KR[q.id]);
+      const rows = managed ? P.filter(q => (AUTO[q.id] || KR[q.id]) && q.active !== false && !OOS(q)) : Object.keys(AUTO).map(id => ({id}));
+      rows.forEach(q => {
+        const r = KR[q.id] || {per: "auto"}, k = +r.n || 0;
+        const n = r.per === "auto" && AUTO[q.id] ? AUTO[q.id][1] : r.per === "job" ? k : r.per === "room" ? k * R.length : r.per === "m10" ? k * Math.ceil(area / 10) : 0;
+        if (!(n > 0)) return;
+        const real = q.ar ? q : null, name = real ? (EN ? q.en || q.ar : q.ar) : AUTO[q.id][0], pk = real && q.price == null ? PK(q)[0] : null, price = real ? q.price ?? (pk ? pk.p : null) : null;
+        out.push({key: q.id, stage: t("الأدوات", "Tools"), p: real, name: esc(name), qty: n, note: "", txt: `${num(n)} × ${esc(name)}`, lines: real ? [{cart: q.id + "|" + (pk ? pkKey(pk) : ""), n, unit: price}] : [], sum: price != null ? price * n : null});
       });
     }
     return {list: out, area, walls, ceil};
