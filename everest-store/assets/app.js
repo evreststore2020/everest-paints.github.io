@@ -1122,16 +1122,19 @@ if ($("#cP")) {
 /* ---------- الحاسبة الكاملة: تأسيس + معجون + برايمر + دهان وألوان + أدوات ---------- */
 if ($("#calc .calc-grid")) {
   const t = (ar, en) => EN ? en : ar, grid = $("#calc .calc-grid");
-  grid.insertAdjacentHTML("beforebegin", `<div class="seg kc-tabs" id="kcTabs"><button type="button" class="on" data-t="full">🧮 ${t("حساب كامل بالمعجون والأدوات", "Full estimate")}</button><button type="button" data-t="quick">⚡ ${t("حساب سريع للدهان", "Quick paint only")}</button></div><div class="kc" id="kc"></div>`);
+  grid.insertAdjacentHTML("beforebegin", `<div class="kc" id="kc"></div>`);
+  grid.insertAdjacentHTML("afterend", `<button type="button" class="kc-swap" id="kcSwap"></button>`);
   grid.hidden = true; const box = $("#kc");
-  $("#kcTabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; const q = b.dataset.t === "quick"; grid.hidden = !q; box.hidden = q; $$("#kcTabs button").forEach(x => x.classList.toggle("on", x === b)) };
+  const swap = $("#kcSwap"), swapTxt = q => swap.textContent = q ? t("⬅ ارجع للحساب الكامل بالمعجون والأدوات", "⬅ Back to the full estimate") : t("عايز تحسب الدهان بس؟ اضغط هنا", "Only need paint? Tap here");
+  swapTxt(false);
+  swap.onclick = () => { const q = grid.hidden; grid.hidden = !q; box.hidden = q; swapTxt(q); $("#calc").scrollIntoView({behavior: "smooth"}) };
   const ROOMS = ["صالة", "أوضة نوم", "أوضة أطفال", "مطبخ", "حمام", "طرقة", "سفرة", "أخرى"];
   const ROOMS_EN = ["Living room", "Bedroom", "Kids room", "Kitchen", "Bathroom", "Hallway", "Dining room", "Other"];
   const rname = n => EN ? ROOMS_EN[ROOMS.indexOf(n)] || n : n;
   const TIER = {matt: ["durosan-matt", "myhome-rich-matt", "wonderwall-lux-copy"], silk: ["durosan-silk", "myhome-smooth-silk", "wonderwall-life"]};
   const FAM = {white: ["أبيض وأوف وايت", "Whites"], beige: ["بيج", "Beige"], grey: ["رمادي", "Grey"], brown: ["بني", "Brown"], yellow: ["أصفر", "Yellow"], orange: ["برتقالي", "Orange"], red: ["أحمر", "Red"], pink: ["وردي", "Pink"], purple: ["بنفسجي", "Purple"], blue: ["أزرق", "Blue"], green: ["أخضر", "Green"], black: ["أسود", "Black"]};
   const saved = store.get("everest-apt-rooms", null);
-  const st = {step: 0, h: 2.8, cond: "", k: 0, look: "", mode: "", per: false, at: 0, cols: [], all: "", fam: "", q: "", tools: true, off: {}, paint: "",
+  const st = {step: 0, h: 2.8, cond: "", k: 0, look: "", mode: "", per: false, at: 0, cols: [], all: "", fam: "", q: "", tools: true, off: {}, paint: "", lab: "", labM: "", labF: "",
     rooms: Array.isArray(saved) && saved.length ? saved.map(r => ({...r})) : [{n: "صالة", l: 6, w: 4, h: 2.8, d: 1, wi: 2, c: 1}, {n: "أوضة نوم", l: 4, w: 3.5, h: 2.8, d: 1, wi: 1, c: 1}]};
   const needCols = () => COLS && COLS.length ? Promise.resolve() : fetch(BASE + "data/colours.json").then(r => r.json()).then(j => { COLS = j }).catch(() => {});
   const live = id => { const p = byId(id) || byId(String(id).replace(/-copy$/, "")); return p && p.active !== false && !OOS(p) ? p : null };
@@ -1244,9 +1247,23 @@ if ($("#calc .calc-grid")) {
       return `${head}<label class="kc-row${st.off[x.key] ? " off" : ""}"><input type="checkbox" data-item="${x.key}"${st.off[x.key] ? "" : " checked"}>
         <span><b>${x.name || esc(EN ? x.p.en || x.p.ar : x.p.ar)}</b><em>${x.txt}</em>${x.note ? `<small>${x.note}</small>` : ""}</span><strong>${lock ? "🔒" : x.sum != null ? fmt(x.sum) : t("السعر عند الطلب", "On request")}</strong></label>${tip}` }).join("")}
       <div class="kc-total"><span>${t("الإجمالي التقريبي", "Estimated total")}</span><b>${lock ? t("🔒 سجّل وشوف السعر", "🔒 Sign in to see prices") : fmt(total) + (unknown ? " +" : "")}</b></div>
+      ${labBox()}
       <button type="button" class="kc-buy" data-buy>${t("أضف الكل للسلة", "Add all to cart")}</button>
       <p class="kc-small">${t("الكميات تقديرية وبتختلف حسب حالة الحيطة والصنايعي. ", "Quantities are estimates and depend on the wall and painter. ")}<a href="#contact">${t("احجز معاينة مجانية", "Book a free visit")}</a></p>`;
   };
+
+  /* المصنعية: العميل بيكتب سعر المتر أو المقطوعية، ومش بتتضاف للسلة */
+  const labOut = () => {
+    const r = items(), on = r.list.filter(x => !st.off[x.key]), area = Math.round(r.walls + r.ceil);
+    const cost = st.lab === "m" ? area * (+st.labM || 0) : st.lab === "f" ? +st.labF || 0 : 0;
+    if (!cost) return "";
+    const mat = on.reduce((a, x) => a + (x.sum || 0), 0), unknown = on.some(x => x.sum == null);
+    return `<div class="kc-lab-line"><span>${t("المصنعية", "Labour")}${st.lab === "m" ? ` (${num(area)} م² × ${fmt(+st.labM)})` : ""}</span><b>${fmt(cost)}</b></div>${PLOCK() ? "" : `<div class="kc-total"><span>${t("الخامات + المصنعية", "Materials + labour")}</span><b>${fmt(mat + cost)}${unknown ? " +" : ""}</b></div>`}`;
+  };
+  const labBox = () => `<div class="kc-lab"><h4>${t("المصنعية (اختياري)", "Labour (optional)")}</h4>
+    <div class="kc-seg">${[["", t("من غير", "None")], ["m", t("بالمتر", "Per m²")], ["f", t("مقطوعية", "Lump sum")]].map(([v, l]) => `<button type="button" class="${st.lab === v ? "on" : ""}" data-lab="${v}">${l}</button>`).join("")}</div>
+    ${st.lab === "m" ? `<label class="kc-h">${t("سعر مصنعية المتر (جنيه)", "Labour price per m²")}<input type="number" min="0" data-labv="labM" value="${st.labM}" inputmode="decimal"></label>` : st.lab === "f" ? `<label class="kc-h">${t("مبلغ المقطوعية (جنيه)", "Lump sum amount")}<input type="number" min="0" data-labv="labF" value="${st.labF}" inputmode="decimal"></label>` : ""}
+    <div id="kcLabOut">${labOut()}</div></div>`;
 
   const draw = scroll => {
     box.innerHTML = `<div class="kc-steps">${STEPS.map((s, i) => `<span class="${i < st.step ? "done" : i === st.step ? "on" : ""}"><i>${num(i + 1)}</i>${s}</span>`).join("")}</div>${body()}
@@ -1257,6 +1274,7 @@ if ($("#calc .calc-grid")) {
   box.addEventListener("input", e => {
     const el = e.target, room = el.closest(".kc-room");
     if (el.classList.contains("kc-q")) { st.q = el.value; box.querySelector(".kc-sws").innerHTML = swatches(); return }
+    if (el.dataset.labv) { st[el.dataset.labv] = el.value; box.querySelector("#kcLabOut").innerHTML = labOut(); return }
     if (el.dataset.h !== undefined) st.h = +el.value || 0;
     else if (room && el.dataset.k) { st.rooms[+room.dataset.i][el.dataset.k] = el.type === "checkbox" ? (el.checked ? 1 : 0) : el.dataset.k === "n" ? el.value : Math.max(0, +el.value || 0); keep() }
     else return;
@@ -1273,6 +1291,7 @@ if ($("#calc .calc-grid")) {
     else if (d.back !== undefined) { st.step--; draw(true) }
     else if (d.add !== undefined) { st.rooms.push({n: ROOMS.find(n => !st.rooms.some(r => r.n === n)) || "أخرى", l: 3.5, w: 3, h: 2.8, d: 1, wi: 1, c: 1}); keep(); draw() }
     else if (d.del !== undefined) { if (st.rooms.length < 2) return toast(t("لازم أوضة واحدة على الأقل", "At least one room")); const i = +b.closest(".kc-room").dataset.i; st.rooms.splice(i, 1); st.cols.splice(i, 1); st.at = 0; keep(); draw() }
+    else if (d.lab !== undefined) { st.lab = d.lab; draw() }
     else if (d.per !== undefined) { st.per = d.per === "1"; if (st.per) st.rooms.forEach((_, i) => { if (!st.cols[i]) st.cols[i] = st.all }); else st.all = st.all || st.cols[0] || ""; draw() }
     else if (d.at !== undefined) { st.at = +d.at; draw() }
     else if (d.fam !== undefined) { st.fam = d.fam; st.q = ""; draw() }
@@ -1638,9 +1657,9 @@ if ($("#projects") && SB && !preview) PUBP.then(P => {
   addEventListener("hashchange", fromHash); fromHash();
 });
 
-/* ---------- الموبايل: الأقسام الطويلة بتتفتح بضغطة (الحاسبة، تسجيل المقاولين، الحجز والخريطة) ---------- */
+/* ---------- الموبايل: الأقسام الطويلة بتتفتح بضغطة (تسجيل المقاولين، الحجز والخريطة) ---------- */
 if (matchMedia("(max-width:700px)").matches) {
-  const FOLDS = [["#calc .calc-grid", "🧮 افتح الحاسبة واحسب الكمية", "calc"], ["#pro form", "📝 سجّل كمقاول / شركة", "pro"], ["#contact .contact-grid > :not(.info)", "📅 احجز معاينة مجانية", "contact"], ["#contact .info .map", "🗺️ افتح الخريطة", ""]];
+  const FOLDS = [["#pro form", "📝 سجّل كمقاول / شركة", "pro"], ["#contact .contact-grid > :not(.info)", "📅 احجز معاينة مجانية", "contact"], ["#contact .info .map", "🗺️ افتح الخريطة", ""]];
   const opens = {};
   for (const [sel, label, sec] of FOLDS) {
     const el = document.querySelector(sel); if (!el) continue;

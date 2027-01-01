@@ -1759,7 +1759,7 @@ html.dark .faq details a{color:#8fb4ff}html.dark .faq-q{background:#13243c;borde
 .gd-next{display:block;margin:14px auto 4px;max-width:340px;padding:12px;border:2px solid #e6b955;border-radius:14px;font-weight:700}
 
 /* الحاسبة الكاملة */
-.kc-tabs{justify-content:center;margin:0 0 14px}
+.kc-swap{display:block;margin:14px auto 0;padding:8px 12px;background:none;border:0;color:inherit;font:inherit;font-size:.95rem;text-decoration:underline;cursor:pointer;opacity:.9}
 .kc{max-width:780px;margin:0 auto;background:#fff;color:#0b2a4a;border-radius:20px;padding:20px;scroll-margin-top:80px}
 .kc[hidden],.calc-grid[hidden]{display:none}
 .kc h3{font-size:1.2rem;margin:14px 0 12px;text-align:center}.kc h4{margin:16px 0 6px;color:#9a6b00;font-size:1rem}
@@ -1834,3 +1834,5 @@ html[dir=ltr] .trust em{direction:ltr}
 /* تنويه المصنعية + أربع باقات */
 .pk-labor{display:inline-block;margin:12px auto 0;padding:9px 18px;border-radius:30px;background:#fff4d6;color:#0b2a4a;font-weight:700;border:1px solid #e6b955}
 @media (min-width:861px){.pkgs{grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:18px}.pkg{padding:24px 18px}}
+
+.kc-lab{margin-top:14px}.kc-lab-line{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-weight:600}
