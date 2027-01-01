@@ -1519,7 +1519,7 @@ if ($("#videos")) {
   $("#vidList").innerHTML = VIDS.length ? VIDS.map((v, i) => `
     <div class="vitem ${v.vertical ? "vertical" : ""}">
     <button class="vcard ${v.vertical ? "vertical" : ""}" data-v="${i}">
-      <span class="vthumb">${VID.thumb(v) ? `<img loading="lazy" src="${esc(VID.thumb(v))}" alt="" onerror="this.remove()">` : v.type === "file" ? `<video src="${esc((/^https?:/.test(v.src) ? v.src : BASE + v.src) + "#t=1")}" preload="metadata" muted playsinline tabindex="-1"></video>` : ""}<span class="vsrc">${VID.label[v.type] || ""}</span><span class="vplay"></span></span>
+      <span class="vthumb">${VID.thumb(v) ? `<img loading="lazy" src="${esc(VID.thumb(v))}" alt="" onerror="this.remove()">` : v.type === "file" ? `<img loading="lazy" src="${esc(BASE + "assets/vp-" + v.src.split("/").pop().replace(/\.\w+$/, "") + ".jpg")}" alt="" onerror="this.remove()">` : ""}<span class="vsrc">${VID.label[v.type] || ""}</span><span class="vplay"></span></span>
       <b>${esc(v.title || "")}</b>${v.desc ? `<small>${esc(v.desc)}</small>` : ""}
     </button>${orderBtn(v, i)}</div>`).join("") : `<div class="empty" style="grid-column:1/-1">قريباً… فيديوهات لأعمالنا ونصائح الدهان.</div>`;
   const close = () => { $("#vFrame").innerHTML = ""; $("#vModal").hidden = true; document.body.style.overflow = "" };
