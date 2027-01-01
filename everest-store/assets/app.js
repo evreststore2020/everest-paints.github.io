@@ -231,6 +231,16 @@ function logEvent(type, o = {}) {
   }).then(() => true).catch(e => { console.warn("order log:", e.message); return false });
 }
 
+/* ---------- 👣 عداد الزوار: رقم عشوائي للجهاز من غير أي بيانات، وزيارة كل 6 ساعات على الأكتر ---------- */
+if (SB && /(^|\.)everest-paints\.com$/.test(location.hostname) && !navigator.webdriver && window.crypto && crypto.randomUUID) {
+  const reg = !!store.get("everest-customer", null), last = store.get("everest-vis", null) || {};
+  if (Date.now() - (last.at || 0) > 6 * 3600e3 || (reg && !last.reg)) {
+    const vid = last.vid || crypto.randomUUID();
+    store.set("everest-vis", {vid, at: Date.now(), reg});
+    SB.rpc("site_visit", {p_vid: vid, p_reg: reg}).catch(() => {});
+  }
+}
+
 /* ---------- التتبع: Google Analytics 4 و Facebook Pixel ---------- */
 if (S.ga4Id) {
   const s = document.createElement("script"); s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(S.ga4Id); document.head.appendChild(s);
